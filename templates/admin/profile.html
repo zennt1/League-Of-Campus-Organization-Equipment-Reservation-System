@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head"><div><h1>My information</h1><p class="muted">Your staff account details.</p></div></div>
+<div class="card pad" style="max-width:520px;margin-bottom:16px">
+  <div class="inline" style="align-items:center;gap:16px;margin-bottom:12px">
+    {% if user.photo %}<img class="avatar-lg" src="{{ url_for('static', filename='uploads/' ~ user.photo) }}" alt="Admin profile photo">
+    {% else %}<span class="avatar-lg" aria-hidden="true">{{ user.name[0] }}</span>{% endif %}
+    <form method="post" action="{{ url_for('admin.profile_photo') }}" enctype="multipart/form-data" class="inline">
+      <input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required aria-label="Profile photo">
+      <button class="btn sm ghost">Upload photo</button></form></div>
+</div>
+<form method="post" class="card pad pay" style="max-width:520px">
+  <label>Full name<input name="name" value="{{ user.name }}" required></label>
+  <label>Position<input name="position" value="{{ user.position }}" placeholder="Equipment Room Staff"></label>
+  <label>Contact number<input name="phone" value="{{ user.phone }}" placeholder="09XXXXXXXXX"></label>
+  <label>Email (login)<input value="{{ user.email }}" disabled></label>
+  <label>Account created<input value="{{ user.created_on or '—' }}" disabled></label>
+  <div class="actions"><a class="btn ghost" href="{{ url_for('admin.profile') }}">Cancel</a>
+    <button class="btn" data-confirm="Confirm changes to your information?">Confirm changes</button></div>
+</form>
+{% endblock %}

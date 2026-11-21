@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head"><div><h1>Equipment</h1><p class="muted">Edit anything in the table, then press Save all. Nothing changes until you confirm.</p></div>
+  <span class="actions"><a class="btn ghost" href="{{ url_for('admin.equipment') }}">Cancel changes</a>
+    <button class="btn" form="bulk" data-confirm="Save all changes to the equipment list?">Save all</button></span></div>
+
+<section class="card"><h2>Add item</h2>
+  <form method="post" action="{{ url_for('admin.add_equipment') }}" class="inline pad">
+    <select name="icon" aria-label="Icon">{% for i in icons %}<option>{{ i }}</option>{% endfor %}</select>
+    <input name="name" placeholder="Item name" required><input name="category" placeholder="Category" required>
+    <input name="total" type="number" min="0" placeholder="Quantity" required>
+    <input name="price" type="number" min="0" step="0.01" placeholder="Price (₱)" aria-label="Price">
+    <select name="condition" aria-label="Condition">{% for c in conditions %}<option>{{ c }}</option>{% endfor %}</select>
+    <button class="btn">Add item</button>
+  </form></section>
+
+<form id="bulk" method="post" action="{{ url_for('admin.save_all_equipment') }}"></form>
+<section class="card table-wrap">
+  <table>
+    <thead><tr><th>Item</th><th>Category</th><th>Total</th><th>On shelf</th><th>Damaged</th><th>Price (₱)</th><th>Condition</th><th></th></tr></thead>
+    <tbody>
+    {% for e in items %}
+      <tr>
+        <td class="namecell"><select name="icon_{{ e.id }}" form="bulk" aria-label="Icon">{% for i in icons %}<option {{ 'selected' if i == e.icon }}>{{ i }}</option>{% endfor %}</select>
+          <input name="name_{{ e.id }}" value="{{ e.name }}" form="bulk" aria-label="Name"></td>
+        <td><input name="category_{{ e.id }}" value="{{ e.category }}" form="bulk" aria-label="Category"></td>
+        <td><input name="total_{{ e.id }}" type="number" min="0" value="{{ e.total }}" form="bulk" class="narrow" aria-label="Total"></td>
+        <td>{{ e.available }}</td>
+        <td>{{ e.damaged }}{% if e.damaged %}<form method="post" action="{{ url_for('admin.repair_equipment', equipment_id=e.id) }}"><button class="btn sm ghost" data-confirm="Set the damaged units of {{ e.name }} back to Good?">Set back to Good</button></form>{% endif %}</td>
+        <td><input name="price_{{ e.id }}" type="number" min="0" step="0.01" value="{{ e.price }}" form="bulk" class="narrow" aria-label="Price"></td>
+        <td><select name="condition_{{ e.id }}" form="bulk" aria-label="Condition">{% for c in conditions %}<option {{ 'selected' if c == e.condition }}>{{ c }}</option>{% endfor %}</select></td>
+        <td><form method="post" action="{{ url_for('admin.delete_equipment', equipment_id=e.id) }}"><button class="btn sm ghost" data-confirm="Delete {{ e.name }}?">Delete</button></form></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="empty">No equipment yet. Add your first item above.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

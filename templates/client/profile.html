@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head"><div><h1>Profile</h1><p class="muted">Your student information and borrowing record.</p></div></div>
+<section class="card profile-head">
+  {% if user.photo %}<img class="avatar-lg" src="{{ url_for('static', filename='uploads/' ~ user.photo) }}" alt="">
+  {% else %}<span class="avatar-lg" aria-hidden="true">{{ user.name[0] }}</span>{% endif %}
+  <div><b class="big">{{ user.name }}</b><p class="muted">Student ID {{ user.student_id or "not set" }}</p>
+    <form method="post" action="{{ url_for('student.profile_photo') }}" enctype="multipart/form-data" class="inline">
+      <input type="file" name="photo" accept="image/png,image/jpeg,image/webp" required aria-label="Profile photo">
+      <button class="btn sm ghost">Upload photo</button></form></div>
+</section>
+<section class="card tier-ladder-card">
+  <div class="tier-top"><div><span class="eyebrow">YOUR RELIABILITY STATUS</span><h2>{{ tier.name }}</h2>
+    <p class="muted">{{ tier.streak }} consecutive on-time, undamaged return{{ '' if tier.streak == 1 else 's' }}.</p></div>
+    <span class="tier-mark">★</span></div>
+  {% if tier.next_tier %}
+    <div class="meter"><i style="width:{{ [100, (tier.streak / tier.next_tier.minimum_streak * 100)] | min }}%"></i></div>
+    <small class="muted">{{ tier.next_tier.minimum_streak - tier.streak }} more successful return(s) to reach {{ tier.next_tier.name }}.</small>
+  {% else %}<small class="muted">You have reached the highest reliability tier.</small>{% endif %}
+  <h2>Reliability tier levels</h2>
+  <p class="muted">Return equipment on time and in good condition to move up.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tier</th><th>Required streak</th><th>Active reservations</th><th>Borrowing period</th><th>Advance booking</th></tr></thead>
+    <tbody>
+      {% for level in tier_ladder %}
+      <tr class="{{ 'current-tier' if level.name == tier.name else '' }}">
+        <td><b>{{ level.name }}</b>{% if level.name == tier.name %}<small class="muted">Your current tier</small>{% endif %}</td>
+        <td>{% if loop.first %}0–2 successful returns{% elif loop.last %}6+ successful returns{% else %}3–5 successful returns{% endif %}</td>
+        <td>{{ level.max_reservations }}</td>
+        <td>{% if level.max_borrow_days == 0 %}Same day{% else %}Up to {{ level.max_borrow_days }} day(s){% endif %}</td>
+        <td>{{ level.advance_booking_days }} days ahead</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  <small class="muted">A late, damaged, or lost return resets your reliability streak.</small>
+</section>
+<div class="cols">
+  <section class="card"><h2>Student information</h2>
+    <div class="row"><span class="muted">Student ID</span><b>{{ user.student_id or "Not set" }}</b></div>
+    <div class="row"><span class="muted">Full name</span><b>{{ user.name }}</b></div>
+    <div class="row"><span class="muted">Email / username</span><b>{{ user.email }}</b></div>
+    <div class="row"><span class="muted">Class</span><b>{{ user.section or "Not set" }}</b></div>
+    <div class="row"><span class="muted">Member since</span><b>{{ user.created_on or "—" }}</b></div>
+    <div class="row"><span class="muted">Account status</span>
+      <b>{% if user.blocked %}Blocked{% elif user.warned %}Warning{% else %}Good standing{% endif %}</b></div></section>
+  <section class="card"><h2>Borrowing record</h2>
+    <div class="row"><span class="muted">Active reservations</span><b>{{ s.used }} of {{ s.limit }}</b></div>
+    <div class="row"><span class="muted">Currently borrowed</span><b>{{ s.borrowed }}</b></div>
+    <div class="row"><span class="muted">Overdue</span><b>{{ s.overdue }}</b></div>
+    <p class="empty">Late returns are noted on your record.</p></section>
+</div>
+{% endblock %}

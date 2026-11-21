@@ -1,0 +1,4 @@
+{# Reusable bits. Import with: {% from "_macros.html" import pill %} #}
+{% macro pill(status, overdue=False) %}
+<span class="pill {{ 'overdue' if overdue else status }}">{{ 'overdue' if overdue else status }}</span>
+{% endmacro %}

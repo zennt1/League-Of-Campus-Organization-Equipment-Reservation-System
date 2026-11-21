@@ -1,0 +1,48 @@
+[
+  {
+    "id": 1,
+    "name": "LCO Staff",
+    "email": "admin@lco.edu",
+    "password_hash": "scrypt:32768:8:1$Ju8yDuAyUgKpYMT1$50c87a2fa11353c5eb0c07d193d0295e6b2ea3d3d25f474d075778a22a6cdbfe77bdf28538ede8fc0cdc1eebbba16a8a08f53f77aa419f615fa3d9c4236ec54d",
+    "role": "admin",
+    "position": "Equipment Room Staff",
+    "phone": "0917 000 0001",
+    "created_on": "2026-11-01"
+  },
+  {
+    "id": 4,
+    "name": "LCO Super Admin",
+    "email": "superadmin@lco.edu",
+    "password_hash": "scrypt:32768:8:1$C5tKIpfUNpoJMbnm$07789e8011670165a81cfde792f79123eb204061fdc49db2eeb128514133d145a30ad22716cad2f48204957070ac513fd62f3dc34044358e2abaca412c625d1d",
+    "role": "superadmin",
+    "position": "System Administrator",
+    "phone": "",
+    "created_on": "2026-11-01"
+  },
+  {
+    "id": 2,
+    "name": "Student",
+    "email": "student@lco.edu",
+    "password_hash": "scrypt:32768:8:1$BFHAcxTxHb6W3wRZ$e79f7a0a3b7ee3f677515d7b69f4d18c496ca009549115cbcb5356c10dc691b62cc4b19ebca27142688156efe144bbc8c4d656e42e858f8afa10b87d365127f3",
+    "role": "student",
+    "student_id": "2024-0001",
+    "created_on": "2026-11-01",
+    "section": "Grade 10-A",
+    "warned": false,
+    "warning_comment": "",
+    "blocked": false
+  },
+  {
+    "id": 3,
+    "name": "Maria Santos",
+    "email": "student2@lco.edu",
+    "password_hash": "scrypt:32768:8:1$uIzLku6JNiEo7SEk$ad459c45402ef8da681976f6ad8bb0078c072ee70d14df88c610de4fd8d0cf81eceb3f89399cf9bedb5d0d95ff72606d21918751506c94ab08d808da504191f6",
+    "role": "student",
+    "student_id": "2024-0002",
+    "created_on": "2026-11-01",
+    "section": "Grade 10-B",
+    "warned": false,
+    "warning_comment": "",
+    "blocked": false
+  }
+]

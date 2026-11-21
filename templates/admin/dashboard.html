@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% from "_live.html" import live_panel %}
+{% block content %}
+<div class="head"><div><h1>Dashboard</h1><p class="muted">Pending requests, items out and overdue items at a glance.</p></div></div>
+{{ live_panel(url_for('admin.live'), [('pending', 'Pending requests'), ('borrowed', 'Items out today'), ('overdue', 'Overdue'), ('in_stock', 'In stock')]) }}
+<div class="cols">
+  <div class="stack">
+    <section class="card"><h2>Pending requests <a href="{{ url_for('admin.reservations', status='pending') }}">View all requests</a></h2>
+      <table><thead><tr><th>Student</th><th>Item</th></tr></thead><tbody>
+      {% for r in s.pending[:5] %}<tr><td>{{ r.student }}</td><td>{{ r.item }}</td></tr>
+      {% else %}<tr><td colspan="2" class="empty">No pending requests.</td></tr>{% endfor %}</tbody></table></section>
+    <section class="card"><h2>Stock by item <a href="{{ url_for('admin.equipment') }}">Manage equipment</a></h2><div class="pad">
+      {% for e in s.equipment %}<div class="bar-row"><span>{{ e.icon }} {{ e.name }}</span><div class="meter"><i style="width:{{ (e.available / e.total * 100) if e.total else 0 }}%"></i></div><small>{{ e.available }}/{{ e.total }}</small></div>
+      {% else %}<p class="empty">Add equipment to see stock.</p>{% endfor %}</div></section>
+  </div>
+  <div class="stack">
+    <section class="card"><h2>Overdue <a href="{{ url_for('admin.reservations', status='overdue') }}">View all</a></h2>
+      {% for r in s.overdue %}<div class="row"><div><b>{{ r.item }}</b><small>{{ r.student }} · due {{ r.return_by }}</small></div></div>
+      {% else %}<p class="empty">Nothing overdue.</p>{% endfor %}</section>
+    <section class="card"><h2>Due back today <a href="{{ url_for('admin.reservations', status='borrowed') }}">Check in</a></h2>
+      {% for r in s.due_today %}<div class="row"><div><b>{{ r.item }}</b><small>{{ r.student }}</small></div></div>
+      {% else %}<p class="empty">Nothing due today.</p>{% endfor %}</section>
+    <section class="card"><h2>Most borrowed <a href="{{ url_for('admin.reports') }}">Open reports</a></h2>
+      {% for name, n in s.top %}<div class="row"><b>{{ name }}</b><small>{{ n }}</small></div>
+      {% else %}<p class="empty">No activity yet.</p>{% endfor %}</section>
+  </div>
+</div>
+{% endblock %}

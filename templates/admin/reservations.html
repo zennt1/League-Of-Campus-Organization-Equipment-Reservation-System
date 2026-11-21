@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill %}
+{% block content %}
+<div class="head"><div><h1>{{ title }}</h1><p class="muted">{{ subtitle }}</p></div></div>
+{% if show_tabs %}
+{% if show_tabs %}
+<nav class="tabs" aria-label="Filter by status">
+  {% for s in [None, 'waitlist', 'pending', 'approved', 'borrowed', 'overdue', 'returned', 'damaged', 'lost', 'rejected', 'cancelled'] %}
+  <a href="{{ url_for('admin.reservations', status=s) }}" class="{{ 'on' if s == current }}">{{ 'Waitlist' if s == 'waitlist' else (s or 'all') }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
+<section class="card table-wrap">
+  <table>
+    <thead><tr><th>Student</th><th>Item</th><th>Pick-up</th><th>Status</th><th>Note</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      {% set action = url_for('admin.change_status', reservation_id=r.id) %}
+      <tr>
+        <td>{{ r.student }}<small>{{ r.section }}</small></td>
+        <td><span class="item-icon">{{ r.item_icon }}</span>{{ r.item }} × {{ r.quantity }}</td>
+        <td>{{ r.borrow_date }}<small>{{ r.slot | pretty_time }}</small></td>
+        <td>{{ pill(r.status, r.overdue) }}{% if r.fine %}<small>Late fee ₱{{ '%.0f' % r.fine }} ({{ r.late_days }} day{{ 's' if r.late_days != 1 }})</small>{% endif %}</td><td>{{ r.note }}</td>
+        <td>
+        {% if r.status == 'pending' %}
+          <form method="post" action="{{ action }}" class="actions">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <input name="note" placeholder="Reason (optional)" aria-label="Reason">
+            <button class="btn sm" name="status" value="approved">Approve</button>
+            <button class="btn sm ghost" name="status" value="rejected" data-confirm="Reject this request?">Reject</button>
+          </form>
+        {% elif r.status == 'approved' %}
+          <form method="post" action="{{ action }}" class="actions">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <button class="btn sm" name="status" value="borrowed">Check out</button>
+          </form>
+        {% elif r.status == 'borrowed' %}
+          <div class="actions">
+            <details class="edit-box">
+              <summary class="btn sm">Edit</summary>
+              <form method="post" action="{{ action }}" class="edit-form">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <select name="status" aria-label="Condition on return">
+                  <option value="returned">Returned</option><option value="damaged">Damaged</option><option value="lost">Lost</option></select>
+                <input name="note" placeholder="Note" aria-label="Note">
+                <button class="btn sm" data-confirm="Confirm the item was returned with the condition you chose? This cannot be undone.">Confirm return</button>
+              </form>
+            </details>
+            <form method="post" action="{{ url_for('admin.mark_overdue', reservation_id=r.id) }}" class="actions">
+              <input type="hidden" name="next" value="{{ request.full_path }}">
+              <input name="note" placeholder="Overdue comment" aria-label="Overdue comment">
+              {% if r.marked_overdue %}<button class="btn sm ghost" formaction="{{ url_for('admin.cancel_overdue', reservation_id=r.id) }}" data-confirm="Cancel the overdue mark for this item?">Cancel overdue</button>
+              {% else %}<button class="btn sm ghost" data-confirm="Mark this item overdue and warn the student?">Mark overdue</button>{% endif %}
+            </form>
+          </div>
+        {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="6" class="empty">Nothing here right now.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% if waitlists is not none and (current == 'waitlist' or current is none) %}
+<section class="card table-wrap"><h2>Waitlists</h2><table><thead><tr><th>Student</th><th>Equipment</th><th>Joined</th><th>Status</th><th>Queue position</th><th>Comment / action</th></tr></thead><tbody>{% for w in waitlists %}<tr><td>{{ w.student }}<small>{{ w.student_id }} · {{ w.section }}</small></td><td>{{ w.item }}</td><td>{{ w.created_at }}</td><td>{{ w.status|replace('_',' ')|title }}</td><td>{{ loop.index }}</td><td><form method="post" action="{{ url_for('admin.update_waitlist', waitlist_id=w.id) }}" class="actions"><select name="status"><option value="waiting" {{ 'selected' if w.status=='waiting' }}>Waiting</option><option value="approved" {{ 'selected' if w.status=='approved' }}>Approved</option><option value="rejected" {{ 'selected' if w.status=='rejected' }}>Rejected</option></select><input name="comment" value="{{ w.comment or '' }}" placeholder="Admin comment"><button class="btn sm">Save</button></form></td></tr>{% else %}<tr><td colspan="6" class="empty">No waitlist requests.</td></tr>{% endfor %}</tbody></table></section>{% endif %}
+{% endif %}
+{% endblock %}

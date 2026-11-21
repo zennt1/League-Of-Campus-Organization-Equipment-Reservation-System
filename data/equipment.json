@@ -1,0 +1,46 @@
+[
+  {
+    "id": 1,
+    "name": "HDMI Cable",
+    "category": "Cables",
+    "total": 1,
+    "available": 0,
+    "condition": "Good",
+    "price": 350.0,
+    "icon": "\ud83d\udd0c",
+    "damaged": 0
+  },
+  {
+    "id": 2,
+    "name": "Projector",
+    "category": "Display",
+    "total": 1,
+    "available": 1,
+    "condition": "Good",
+    "price": 15000.0,
+    "icon": "\ud83d\udcfd\ufe0f",
+    "damaged": 0
+  },
+  {
+    "id": 3,
+    "name": "Laptop",
+    "category": "Computers",
+    "total": 1,
+    "available": 0,
+    "condition": "Good",
+    "price": 35000.0,
+    "icon": "\ud83d\udcbb",
+    "damaged": 0
+  },
+  {
+    "id": 4,
+    "name": "Extension Cord",
+    "category": "Power",
+    "total": 1,
+    "available": 0,
+    "condition": "Good",
+    "price": 250.0,
+    "icon": "\ud83d\udd0c",
+    "damaged": 0
+  }
+]

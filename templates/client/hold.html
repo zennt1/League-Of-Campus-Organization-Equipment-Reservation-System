@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head"><div><h1>Account on hold</h1><p class="muted">Borrowing is paused until you visit the LCO office.</p></div>
+  <form method="post" action="{{ url_for('auth.logout') }}"><button class="btn ghost" data-confirm="Log out of LCO Equipment?">Log out</button></form></div>
+<aside class="notice danger" role="alert"><span class="notice-icon" aria-hidden="true">!</span><div>
+  <h3>You must go to the LCO office to settle your account.</h3>
+  <p>{% if p %}{{ p.item }} × {{ p.quantity }} was reported {{ p.kind }}. Amount to settle: ₱{{ '%.2f' % p.amount }}.{% else %}LCO staff have blocked your account.{% endif %}
+  Please set an appointment below and bring your student ID.</p></div></aside>
+<div class="cols">
+  <section class="card"><h2>Set an appointment</h2>
+    <form method="post" action="{{ url_for('student.appointment') }}" class="pay pad">
+      <label>Date<input type="date" name="date" min="{{ today }}" value="{{ appointment.date if appointment }}" required></label>
+      <label>Time<select name="time" required><option value="">Choose a time…</option>
+        {% for t in times if t.open %}<option value="{{ t.value }}" {{ 'selected' if appointment and appointment.time == t.value }}>{{ t.label }}</option>{% endfor %}</select></label>
+      <button class="btn">{{ 'Change appointment' if appointment else 'Set appointment' }}</button>
+      <small>You will be signed out once it is set. Staff restore your access after you settle at the office.</small>
+    </form></section>
+  <section class="card"><h2>Your appointment</h2>
+    {% if appointment %}<div class="row"><span class="muted">Date</span><b>{{ appointment.date }}</b></div>
+    <div class="row"><span class="muted">Time</span><b>{{ appointment.time | pretty_time }}</b></div>
+    {% else %}<p class="empty">You have not set an appointment yet.</p>{% endif %}</section>
+</div>
+{% endblock %}

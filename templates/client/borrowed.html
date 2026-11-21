@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill %}
+{% block content %}
+<div class="head"><div><h1>Borrowed Equipment</h1><p class="muted">Every reservation you've made.</p></div></div>
+<section class="card"><h2>My waitlists</h2>{% for w in waitlist %}<div class="row"><div><b>{{ w.item }}</b><small>{{ w.comment or "No admin comment." }}</small></div><span class="pill {{ 'approved' if w.status == 'approved' else ('rejected' if w.status == 'rejected' else 'pending') }}">{{ w.status|replace('_',' ')|title }}</span></div>{% else %}<p class="empty">You have no waitlist entries.</p>{% endfor %}</section>
+{% set out = rows | selectattr("status", "equalto", "borrowed") | list %}
+<section class="card"><h2>Currently borrowed</h2>
+  {% for r in out %}<div class="row"><div><b>{{ r.item_icon }} {{ r.item }} × {{ r.quantity }}</b><small>Return by {{ r.return_by }}</small></div>{{ pill(r.status, r.overdue) }}</div>
+  {% else %}<p class="empty">You aren't holding any equipment right now.</p>{% endfor %}</section>
+<section class="card table-wrap"><h2>All reservations</h2>
+  <table>
+    <thead><tr><th>Item</th><th>Qty</th><th>Slot</th><th>Date borrowed</th><th>Return by</th><th>Status</th><th>Staff note</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><span class="item-icon">{{ r.item_icon }}</span><b>{{ r.item }}</b></td><td>{{ r.quantity }}</td><td>{{ r.slot | pretty_time }}</td>
+        <td>{{ r.borrow_date }}</td><td>{{ r.return_by }}</td>
+        <td>{{ pill(r.status, r.overdue) }}{% if r.fine %}<small>Late fee ₱{{ '%.0f' % r.fine }}</small>{% endif %}</td><td>{{ r.note | sentence }}</td>
+        <td class="actions">
+          {% if r.status in ('pending', 'approved') %}
+          <form method="post" action="{{ url_for('student.cancel', reservation_id=r.id) }}"><button class="btn sm ghost">Cancel</button></form>
+          {% endif %}
+          {% if r.status in ('approved', 'borrowed') and not r.extended and not r.overdue %}
+          <form method="post" action="{{ url_for('student.extend', reservation_id=r.id) }}"><button class="btn sm">Extend +1 day</button></form>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="empty">Nothing here yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% from "_macros.html" import pill %}
+{% from "_live.html" import live_panel %}
+{% block content %}
+<div class="head"><div><h1>Welcome back, {{ me.name }}!</h1><p class="muted">You are currently a <strong>{{ tier.name }}</strong>. Here is your LCO borrowing activity and reliability progress.</p></div>
+<a class="btn" href="{{ url_for('student.items') }}">Browse equipment</a></div>
+
+
+{{ live_panel(url_for('student.live'), [('pending', 'Pending'), ('approved', 'Approved'), ('borrowed', 'Borrowed'), ('overdue', 'Overdue')]) }}
+{% set alerts = waitlist | selectattr('status', 'equalto', 'notified') | list %}
+{% if alerts %}<aside class="notice waitlist-notice"><span class="notice-icon">✓</span><div><h3>Equipment is available!</h3>
+  {% for w in alerts %}<p><b>{{ w.item }}</b> is back in stock. Visit Equipment to reserve it while supplies last.</p>{% endfor %}</div></aside>{% endif %}
+{% set active_waitlist = waitlist | rejectattr('status', 'equalto', 'fulfilled') | list %}
+{% if active_waitlist %}<section class="card"><h2>Your waitlist</h2>
+  {% for w in active_waitlist %}<div class="row"><div><b>{{ w.item }}</b><small>{{ w.comment or '' }}</small></div><span class="pill {{ 'approved' if w.status in ('approved','notified') else 'pending' }}">{{ w.status|replace('_',' ')|title }}</span></div>{% endfor %}
+</section>{% endif %}
+<section class="card"><h2>How a reservation moves</h2>
+  <ol class="steps"><li>Pending</li><li>Approved</li><li>Borrowed</li><li>Returned</li></ol></section>
+<div class="cols">
+  <section class="card"><h2>Recent reservations <a href="{{ url_for('student.borrowed') }}">View all in Borrowed Equipment</a></h2>
+    {% for r in recent %}<div class="row"><div><b>{{ r.item_icon }} {{ r.item }}</b><small>Date borrowed: {{ r.borrow_date }} · Return date: {{ r.return_by }}</small></div>{{ pill(r.status, r.overdue) }}</div>
+    {% else %}<p class="empty">No reservations yet. Browse equipment to make your first one.</p>{% endfor %}</section>
+  <div class="stack">
+    <section class="card"><h2>Due soon</h2>
+      {% for r in due %}<div class="row"><div><b>{{ r.item_icon }} {{ r.item }}</b><small>Return by {{ r.return_by }}</small></div></div>
+      {% else %}<p class="empty">Nothing due.</p>{% endfor %}</section>
+    <section class="card"><h2>Borrowing limit</h2><div class="pad">
+      <b>Active reservations: {{ s.used }} of {{ s.limit }}</b>
+      <div class="meter"><i style="width:{{ s.used / s.limit * 100 }}%"></i></div>
+      <ul class="muted"><li>Return items within your tier's borrowing period.</li><li>Late returns cost ₱10 per day, paid at the LCO office.</li></ul></div></section>
+  </div>
+</div>
+{% endblock %}

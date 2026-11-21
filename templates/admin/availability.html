@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head"><div><h1>Borrowing times</h1><p class="muted">Tick the exact times (every 15 minutes) when items can be picked up. Unticked times show as "not available" to students, and students book office appointments from the same times.</p></div></div>
+<form method="post" class="card pad">
+  <div class="actions"><button type="button" class="btn sm ghost" data-set-all="1">Open all</button><button type="button" class="btn sm ghost" data-set-all="0">Close all</button></div>
+  {% for period in ('AM', 'PM') %}
+  <h3>{{ period }}</h3>
+  <div class="hours">
+    {% for t in times if t.period == period %}<label class="hour"><input type="checkbox" name="open" value="{{ t.value }}" {{ 'checked' if t.open }}> {{ t.label }}</label>{% endfor %}
+  </div>
+  {% endfor %}
+  <div class="actions"><a class="btn ghost" href="{{ url_for('admin.availability') }}">Cancel changes</a>
+    <button class="btn" data-confirm="Save these borrowing times?">Save borrowing times</button></div>
+</form>
+{% endblock %}

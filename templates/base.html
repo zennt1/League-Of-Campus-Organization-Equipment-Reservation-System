@@ -1,0 +1,52 @@
+{% set home = {'admin': 'admin.dashboard', 'superadmin': 'admin.admins'}.get(session.role, 'student.dashboard') %}
+{% set on_login = request.endpoint in ('auth.login', 'auth.admin_login', 'auth.signup') %}
+{% set signed_in = session.uid and not on_login %}
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}LCO Equipment{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet">
+{% for name in ('base', 'layout', 'components') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/' ~ name ~ '.css') }}">
+{% endfor %}
+</head><body>
+{% if signed_in %}
+<header class="top"><div class="bar">
+  <a class="brand" href="{{ url_for(home) }}"><span class="logo"></span>LCO Equipment</a>
+  {% if request.endpoint != 'student.hold' %}<nav>
+    {% if session.role != 'superadmin' %}<a href="{{ url_for(home) }}" class="{{ 'on' if request.endpoint==home }}">Dashboard</a>{% endif %}
+    {% if session.role == 'superadmin' %}
+      <a href="{{ url_for('admin.admins') }}" class="on">Admin accounts</a>
+    {% elif session.role == 'admin' %}
+      <a href="{{ url_for('admin.reservations') }}" class="{{ 'on' if request.endpoint=='admin.reservations' }}">Reservations</a>
+      <a href="{{ url_for('admin.equipment') }}" class="{{ 'on' if request.endpoint=='admin.equipment' }}">Equipment</a>
+      <a href="{{ url_for('admin.availability') }}" class="{{ 'on' if request.endpoint=='admin.availability' }}">Availability</a>
+      <a href="{{ url_for('admin.users') }}" class="{{ 'on' if request.endpoint=='admin.users' }}">Users</a>
+      <a href="{{ url_for('admin.reports') }}" class="{{ 'on' if request.endpoint=='admin.reports' }}">Reports</a>
+      <a href="{{ url_for('admin.profile') }}" class="{{ 'on' if request.endpoint=='admin.profile' }}">Profile</a>
+    {% else %}
+      <a href="{{ url_for('student.items') }}" class="{{ 'on' if request.endpoint=='student.items' }}">Equipment</a>
+      <a href="{{ url_for('student.borrowed') }}" class="{{ 'on' if request.endpoint=='student.borrowed' }}">Reservations</a>
+      <a href="{{ url_for('student.profile') }}" class="{{ 'on' if request.endpoint=='student.profile' }}">Profile</a>
+    {% endif %}
+  </nav>{% endif %}
+  <div class="user">
+    {% if session.role == 'superadmin' %}<span class="user-link"><span class="avatar">{{ session.name[0] }}</span>{{ session.name }}</span>
+    {% else %}<a class="user-link" href="{{ url_for('student.profile' if session.role == 'student' else 'admin.profile') }}" title="My profile">{% if session.role == 'admin' and me is not defined %}<span class="avatar">{{ session.name[0] }}</span>{% else %}<span class="avatar">{{ session.name[0] }}</span>{% endif %}{{ session.name }}</a>{% endif %}
+    <form method="post" action="{{ url_for('auth.admin_logout' if session.role in ('admin', 'superadmin') else 'auth.logout') }}"><button class="btn sm ghost" data-confirm="Log out of LCO Equipment?">Log out</button></form>
+  </div>
+</div></header>
+{% endif %}
+<main class="{{ 'page' if signed_in }}">
+  {% if me and me.warned and signed_in %}<aside class="notice" role="alert"><span class="notice-icon" aria-hidden="true">!</span><div>
+    <h3>Notice from LCO Staff</h3><p>{{ me.warning_comment | sentence or "Please return borrowed items on time." }}</p>
+    <p class="meta">Until staff removes this warning, you may reserve only one item per day.</p></div></aside>{% endif %}
+  {% if fines and signed_in %}<aside class="notice danger" role="alert"><span class="notice-icon" aria-hidden="true">!</span><div>
+    <h3>You have {{ fines | length }} overdue item{{ 's' if fines | length != 1 }}</h3>
+    <p>A late fee of ₱10 per day applies. Your fee so far is ₱{{ '%.0f' % fine_total }}.</p>
+    <p class="meta">Please proceed to the LCO office to return the item and pay the fee.</p></div></aside>{% endif %}
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}" role="alert">{{ msg }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body></html>

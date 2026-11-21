@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Create account · LCO Equipment{% endblock %}
+{% block content %}
+<form method="post" class="login card">
+  <h1><span class="logo"></span>Create your account</h1>
+  <p class="muted">Use your student ID and school email. Staff accounts are created by LCO.</p>
+  <label>Student ID number<input name="student_id" placeholder="2024-0001" required autofocus></label>
+  <label>Full name<input name="name" placeholder="Kean Mocho" required></label>
+  <label>School email or username<input name="email" placeholder="kean.mocho@gmail.csucc.edu.ph" required></label>
+  <label>Class / section<input name="section" placeholder="Grade 10-A" required></label>
+  <label>Password<input type="password" name="password" minlength="6" required></label>
+  <label>Confirm password<input type="password" name="confirm" minlength="6" required></label>
+  <button class="btn">Create account</button>
+  <small>Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></small>
+</form>
+{% endblock %}

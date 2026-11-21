@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head"><div><h1>Admin accounts</h1><p class="muted">The superadmin can only create admin accounts. Admins manage the equipment room.</p></div></div>
+<section class="card"><h2>Add an admin</h2>
+  <form method="post" action="{{ url_for('admin.add_admin') }}" class="inline pad">
+    <input name="name" placeholder="Full name" required><input name="email" placeholder="Email (login)" required>
+    <input name="position" placeholder="Position" required><input name="phone" placeholder="Contact number">
+    <input type="password" name="password" placeholder="Password (min. 6)" minlength="6" required>
+    <button class="btn" data-confirm="Create this admin account?">Create admin</button></form></section>
+<section class="card table-wrap"><table>
+  <thead><tr><th>Name</th><th>Email</th><th>Position</th><th>Contact</th><th>Created</th></tr></thead><tbody>
+  {% for a in admins %}<tr><td><b>{{ a.name }}</b></td><td>{{ a.email }}</td><td>{{ a.position }}</td><td>{{ a.phone }}</td><td>{{ a.created_on }}</td></tr>
+  {% else %}<tr><td colspan="5" class="empty">No admins yet.</td></tr>{% endfor %}</tbody></table></section>
+{% endblock %}
