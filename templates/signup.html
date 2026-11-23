@@ -1,15 +1,19 @@
-{% extends "base.html" %}{% block title %}Create account · LCO Equipment{% endblock %}
+{% extends "auth_base.html" %}
+{% from "_auth_macros.html" import field, question_select %}
+{% block title %}Create account - LCO Equipment{% endblock %}
+{% block heading %}Create your account{% endblock %}
+{% block sub %}Use your student ID and school email. Staff accounts are created by the LCO.{% endblock %}
 {% block content %}
-<form method="post" class="login card">
-  <h1><span class="logo"></span>Create your account</h1>
-  <p class="muted">Use your student ID and school email. Staff accounts are created by LCO.</p>
-  <label>Student ID number<input name="student_id" placeholder="2024-0001" required autofocus></label>
-  <label>Full name<input name="name" placeholder="Kean Mocho" required></label>
-  <label>School email or username<input name="email" placeholder="kean.mocho@gmail.csucc.edu.ph" required></label>
-  <label>Class / section<input name="section" placeholder="Grade 10-A" required></label>
-  <label>Password<input type="password" name="password" minlength="6" required></label>
-  <label>Confirm password<input type="password" name="confirm" minlength="6" required></label>
-  <button class="btn">Create account</button>
-  <small>Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></small>
+<form method="post" class="auth-form" data-mode="signup" novalidate>
+  {{ field("student_id", "Student ID (e.g. 2024-0001)", "bx-id-card", autocomplete="off", value=form.get("student_id", ""), autofocus=True) }}
+  {{ field("name", "Full name", "bxs-user", autocomplete="name", value=form.get("name", "")) }}
+  {{ field("email", "School email", "bx-mail-send", type="email", autocomplete="email", value=form.get("email", "")) }}
+  {{ field("section", "Program / grade", "bx-book-open", autocomplete="off", value=form.get("section", "")) }}
+  {{ field("password", "Password", "bxs-lock-alt", type="password", autocomplete="new-password", eye=True, strength=True) }}
+  {{ field("confirm", "Confirm password", "bxs-lock-alt", type="password", autocomplete="new-password", eye=True) }}
+  {{ question_select(questions, form.get("security_question", "")) }}
+  {{ field("security_answer", "Your answer", "bx-key", autocomplete="off", value=form.get("security_answer", "")) }}
+  <button type="submit" class="submit-btn">Sign up</button>
 </form>
+<p class="auth-switch">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>
 {% endblock %}

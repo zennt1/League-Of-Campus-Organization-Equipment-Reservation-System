@@ -6,9 +6,10 @@ ROLES = ("student", "admin", "superadmin")
 
 class User:
     def __init__(self, id, name, email, password_hash, role="student", section="", warned=False, warning_comment="", blocked=False,
-                 student_id="", created_on="", photo="", position="", phone="", reliability_streak=0):
+                 student_id="", created_on="", photo="", position="", phone="", reliability_streak=0,
+                 security_question="", security_answer_hash=""):
         if role not in ROLES:
-            raise ValidationError("Role must be student or admin.")
+            raise ValidationError("Role must be student, admin, or superadmin.")
         if "@" not in email:
             raise ValidationError("Enter a valid email.")
         self._id = id
@@ -26,6 +27,8 @@ class User:
         self._position = position
         self._phone = phone
         self._reliability_streak = max(0, int(reliability_streak or 0))
+        self._security_question = security_question
+        self._security_answer_hash = security_answer_hash
 
     @property
     def id(self):
@@ -116,6 +119,18 @@ class User:
         self._reliability_streak = max(0, int(value or 0))
 
     @property
+    def security_question(self):
+        return self._security_question
+
+    @property
+    def security_answer_hash(self):
+        return self._security_answer_hash
+
+    def set_security(self, question, answer_hash):
+        self._security_question = question
+        self._security_answer_hash = answer_hash
+
+    @property
     def is_admin(self):
         return self._role == "admin"
 
@@ -126,11 +141,14 @@ class User:
                 "blocked": self._blocked, "student_id": self._student_id,
                 "created_on": self._created_on, "photo": self._photo,
                 "position": self._position, "phone": self._phone,
-                "reliability_streak": self._reliability_streak}
+                "reliability_streak": self._reliability_streak,
+                "security_question": self._security_question,
+                "security_answer_hash": self._security_answer_hash}
 
     @classmethod
     def from_dict(cls, data):
         return cls(data["id"], data["name"], data["email"], data["password_hash"], data["role"],
                    data.get("section", ""), data.get("warned", False), data.get("warning_comment", ""), data.get("blocked", False),
                    data.get("student_id", ""), data.get("created_on", ""), data.get("photo", ""),
-                   data.get("position", ""), data.get("phone", ""), data.get("reliability_streak", 0))
+                   data.get("position", ""), data.get("phone", ""), data.get("reliability_streak", 0),
+                   data.get("security_question", ""), data.get("security_answer_hash", ""))

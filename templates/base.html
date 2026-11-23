@@ -1,12 +1,11 @@
 {% set home = {'admin': 'admin.dashboard', 'superadmin': 'admin.admins'}.get(session.role, 'student.dashboard') %}
-{% set on_login = request.endpoint in ('auth.login', 'auth.admin_login', 'auth.signup') %}
+{% set on_login = request.endpoint in ('auth.login', 'auth.legacy_admin_login', 'auth.signup', 'auth.forgot') %}
 {% set signed_in = session.uid and not on_login %}
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}LCO Equipment{% endblock %}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet">
+{% include "_head.html" %}
 {% for name in ('base', 'layout', 'components') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/' ~ name ~ '.css') }}">
 {% endfor %}
 </head><body>
@@ -33,7 +32,7 @@
   <div class="user">
     {% if session.role == 'superadmin' %}<span class="user-link"><span class="avatar">{{ session.name[0] }}</span>{{ session.name }}</span>
     {% else %}<a class="user-link" href="{{ url_for('student.profile' if session.role == 'student' else 'admin.profile') }}" title="My profile">{% if session.role == 'admin' and me is not defined %}<span class="avatar">{{ session.name[0] }}</span>{% else %}<span class="avatar">{{ session.name[0] }}</span>{% endif %}{{ session.name }}</a>{% endif %}
-    <form method="post" action="{{ url_for('auth.admin_logout' if session.role in ('admin', 'superadmin') else 'auth.logout') }}"><button class="btn sm ghost" data-confirm="Log out of LCO Equipment?">Log out</button></form>
+    <form method="post" action="{{ url_for('auth.logout') }}"><button class="btn sm ghost" data-confirm="Log out of LCO Equipment?">Log out</button></form>
   </div>
 </div></header>
 {% endif %}

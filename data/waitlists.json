@@ -37,5 +37,15 @@
     "created_at": "2026-11-21T21:30:13",
     "notified_at": "",
     "id": 4
+  },
+  {
+    "user_id": 5,
+    "equipment_id": 1,
+    "status": "waiting",
+    "priority": 0,
+    "comment": "",
+    "created_at": "2026-11-22T18:19:34",
+    "notified_at": "",
+    "id": 5
   }
 ]

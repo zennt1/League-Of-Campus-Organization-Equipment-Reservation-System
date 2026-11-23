@@ -9,9 +9,9 @@ from services import ReservationService
 from services.penalty_service import PenaltyService
 from services.appointment_service import AppointmentService
 from services.export_service import ExportService
+from services.security_service import LoginGuard
 from utils import pretty_time, sentence
 from routes import main, auth, student, admin
-from sessions import RoleSessionInterface
 
 
 def create_app():
@@ -19,7 +19,8 @@ def create_app():
     app.secret_key = config.SECRET_KEY
     app.permanent_session_lifetime = timedelta(hours=8)
     app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024   # profile photos: 2 MB max
-    app.session_interface = RoleSessionInterface()
+    app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+    app.config["SESSION_COOKIE_HTTPONLY"] = True
 
     path = lambda name: os.path.join(config.DATA_DIR, f"{name}.json")
     penalties = PenaltyService(JsonStorage(path("penalties")))
@@ -32,7 +33,8 @@ def create_app():
         appointments=AppointmentService(JsonStorage(path("appointments"))),
         waitlists=JsonStorage(path("waitlists")),
     )
-    app.config.update(SERVICE=service, PENALTIES=penalties, EXPORTS=ExportService(service, penalties))
+    app.config.update(SERVICE=service, PENALTIES=penalties, EXPORTS=ExportService(service, penalties),
+                       GUARD=LoginGuard(JsonStorage(path("login_attempts"))))
     app.add_template_filter(pretty_time, "pretty_time")
     app.add_template_filter(sentence, "sentence")
 

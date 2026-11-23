@@ -1,11 +1,16 @@
-{% extends "base.html" %}{% block title %}Log in · LCO Equipment{% endblock %}
+{% extends "auth_base.html" %}
+{% from "_auth_macros.html" import field, lock_note %}
+{% block title %}Log in - LCO Equipment{% endblock %}
+{% block heading %}Sign in to LCO Equipment{% endblock %}
+{% block sub %}Use your student ID or school email and password. Your account role determines which dashboard opens.{% endblock %}
 {% block content %}
-<form method="post" class="login card">
-  <h1><span class="logo"></span>LCO Equipment</h1>
-  <p class="muted">{{ "Staff login. Manage requests and equipment." if area == "admin" else "Student login. Reserve equipment." }}</p>
-  <label>{{ 'Email' if area == 'admin' else 'Student ID or school email' }}<input type="text" name="email" required autofocus></label>
-  <label>Password<input type="password" name="password" required></label>
-  <button class="btn">Log in</button>
-  <small>{% if area == 'admin' %}Student? <a href="{{ url_for('auth.login') }}">Student login</a>{% else %}New student? <a href="{{ url_for('auth.signup') }}">Create an account</a><br>Staff? <a href="{{ url_for('auth.admin_login') }}">Staff login</a>{% endif %}</small>
+<form method="post" class="auth-form" data-mode="login" data-lock="{{ lock_seconds }}" novalidate>
+  {{ lock_note(lock_seconds, lock_text) }}
+  {{ field("email", "Student ID or school email", "bxs-user", autocomplete="username", value=form.get("email", ""), autofocus=True) }}
+  {{ field("password", "Password", "bxs-lock-alt", type="password", autocomplete="current-password", eye=True) }}
+  <div class="auth-row"><a href="{{ url_for('auth.forgot') }}">Forgot student password?</a></div>
+  <p class="hint">Staff accounts are reset by the superadmin.</p>
+  <button type="submit" class="submit-btn">Log in</button>
 </form>
+<p class="auth-switch">New student? <a href="{{ url_for('auth.signup') }}">Create an account</a></p>
 {% endblock %}

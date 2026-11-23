@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% from "_live.html" import live_panel %}
 {% block content %}
 <div class="head"><div><h1>Dashboard</h1><p class="muted">Pending requests, items out and overdue items at a glance.</p></div></div>
-{{ live_panel(url_for('admin.live'), [('pending', 'Pending requests'), ('borrowed', 'Items out today'), ('overdue', 'Overdue'), ('in_stock', 'In stock')]) }}
+{{ live_panel(url_for('admin.live'), [('pending', 'Pending requests'), ('borrowed', 'Items currently out'), ('overdue', 'Overdue'), ('in_stock', 'In stock')]) }}
 <div class="cols">
   <div class="stack">
     <section class="card"><h2>Pending requests <a href="{{ url_for('admin.reservations', status='pending') }}">View all requests</a></h2>

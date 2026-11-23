@@ -35,6 +35,15 @@
   </table></div>
   <small class="muted">A late, damaged, or lost return resets your reliability streak.</small>
 </section>
+<section class="card"><h2>Account recovery</h2>
+  <form method="post" action="{{ url_for('student.security') }}" class="inline pad">
+    <select name="security_question" required aria-label="Security question"><option value="">Choose a security question</option>
+      {% for q in questions %}<option value="{{ q }}" {{ 'selected' if q == user.security_question }}>{{ q }}</option>{% endfor %}</select>
+    <input name="security_answer" placeholder="Your answer" autocomplete="off" required aria-label="Answer">
+    <input type="password" name="current_password" placeholder="Current password" autocomplete="current-password" required aria-label="Current password">
+    <button class="btn sm">Save</button>
+  </form>
+  <small class="pad">Used when resetting password. {{ 'A security question is set.' if user.security_question else 'None set yet. Set one so you can recover your account.' }}</small></section>
 <div class="cols">
   <section class="card"><h2>Student information</h2>
     <div class="row"><span class="muted">Student ID</span><b>{{ user.student_id or "Not set" }}</b></div>

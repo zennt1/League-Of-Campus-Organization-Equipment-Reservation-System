@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}LCO Equipment{% endblock %}</title>
+{% include "_head.html" %}
+<link rel="stylesheet" href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}">
+</head><body class="auth-page">
+<main class="auth-wrap">
+  <section class="auth-card">
+    <header class="auth-brand">
+      <img class="auth-logo" src="{{ url_for('static', filename='img/lco-logo.png') }}" alt="CSUCC League of Campus Organizations logo">
+      <h1>{% block heading %}{% endblock %}</h1>
+      <p>{% block sub %}{% endblock %}</p>
+    </header>
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="form-message {{ cat }}" role="alert">{{ msg }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </section>
+</main>
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+</body></html>

@@ -4,7 +4,8 @@ from datetime import date, datetime
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import config
-from exceptions import AuthError, LimitError, OutOfStockError, ValidationError
+from exceptions import BadCredentialsError, LimitError, OutOfStockError, ValidationError
+from .security_service import SECURITY_QUESTIONS, norm_answer
 from models import User, Equipment, Reservation
 from models.reservation import ACTIVE
 from models.tiers import tier_for_streak, tier_ladder
@@ -20,15 +21,15 @@ class ReservationService:
         self._waitlists = waitlists
 
     # ---------- accounts
-    def login(self, email, password, role="student"):
+    def login(self, email, password):
+        """Authenticate credentials and return the account's actual role."""
+        login_id = str(email or "").strip().lower()
         for data in self._users.all():
-            login_id = email.strip().lower()      # students may log in with their student ID or school email
-            if login_id and login_id in (data["email"], data.get("student_id", "").lower()) and check_password_hash(data["password_hash"], password):
-                user = User.from_dict(data)
-                if user.role != role and not (role == "admin" and user.role == "superadmin"):
-                    raise AuthError("Please use the staff login page." if user.is_admin else "Please use the student login page.")
-                return user
-        raise AuthError("Wrong email or password.")
+            identifiers = (str(data.get("email", "")).lower(),
+                           str(data.get("student_id", "")).lower())
+            if login_id and login_id in identifiers and check_password_hash(data["password_hash"], password):
+                return User.from_dict(data)
+        raise BadCredentialsError("Wrong ID or password.")
 
     def get_user(self, user_id):
         return User.from_dict(self._users.get(user_id))
@@ -103,22 +104,60 @@ class ReservationService:
         self._eq.delete(equipment_id)
 
     # ---------- accounts, holds and appointments
-    def register_student(self, student_id, name, email, section, password, confirm):
+    def register_student(self, student_id, name, email, section, password, confirm, question="", answer=""):
         student_id, name, email = student_id.strip(), name.strip(), email.strip().lower()
         if not (student_id and name and email and section.strip()):
             raise ValidationError("Please fill in every field.")
         if "@" not in email:
             raise ValidationError("Enter your school email, for example kean.mocho@gmail.csucc.edu.ph.")
-        if len(password) < 6:
-            raise ValidationError("Your password needs at least 6 characters.")
-        if password != confirm:
-            raise ValidationError("The two passwords don't match.")
+        self._check_password(password, confirm)
+        self._check_security(question, answer)
         for data in self._users.all():
             if data["email"] == email or data.get("student_id", "").lower() == student_id.lower():
                 raise ValidationError("An account with that student ID or email already exists.")
         user = User(0, name, email, generate_password_hash(password), "student", section.strip(),
-                    student_id=student_id, created_on=date.today().isoformat())
+                    student_id=student_id, created_on=date.today().isoformat(),
+                    security_question=question, security_answer_hash=generate_password_hash(norm_answer(answer)))
         self._users.add(user.to_dict())
+
+    # ---------- passwords and security question (Phase 1)
+    @staticmethod
+    def _check_password(password, confirm):
+        if len(password) < 8:
+            raise ValidationError("Your password needs at least 8 characters.")
+        if not any(c.isalpha() for c in password) or not any(c.isdigit() for c in password):
+            raise ValidationError("Your password needs at least one letter and one number.")
+        if password != confirm:
+            raise ValidationError("The two passwords don't match.")
+
+    @staticmethod
+    def _check_security(question, answer):
+        if question not in SECURITY_QUESTIONS:
+            raise ValidationError("Choose a security question.")
+        if len(norm_answer(answer)) < 2:
+            raise ValidationError("Type an answer to your security question.")
+
+    def reset_password(self, student_id, email, question, answer, new_password, confirm):
+        """Students only. Needs student ID + school email + the security question and its answer."""
+        self._check_password(new_password, confirm)
+        student_id, email = student_id.strip().lower(), email.strip().lower()
+        for data in self._users.all():
+            if data["role"] == "student" and data.get("student_id", "").lower() == student_id and data["email"] == email:
+                stored = data.get("security_answer_hash", "")
+                if stored and data.get("security_question") == question and check_password_hash(stored, norm_answer(answer)):
+                    data["password_hash"] = generate_password_hash(new_password)
+                    self._users.update(data["id"], data)
+                    return
+                break
+        raise BadCredentialsError("Those details don't match our records.")
+
+    def set_security(self, user_id, current_password, question, answer):
+        user = self.get_user(user_id)
+        if not check_password_hash(user._password_hash, current_password):
+            raise AuthError("Your current password is not correct.")
+        self._check_security(question, answer)
+        user.set_security(question, generate_password_hash(norm_answer(answer)))
+        self._users.update(user_id, user.to_dict())
 
     def on_hold(self, user_id):
         """A student is on hold when blocked or when a damaged/lost item is still unsettled."""

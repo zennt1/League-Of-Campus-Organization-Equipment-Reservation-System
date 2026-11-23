@@ -11,12 +11,16 @@ def service():
 HOLD_PAGES = {"student.hold", "student.appointment", "auth.logout"}
 
 
+def guard():
+    return current_app.config["GUARD"]
+
+
 def penalties():
     return current_app.config["PENALTIES"]
 
 
 def login_required(role):
-    """Send visitors without a valid student/admin login to the matching login page."""
+    """Require the expected role and send unauthenticated visitors to the shared login page."""
     def decorator(view):
         @wraps(view)
         def wrapper(*args, **kwargs):
@@ -24,7 +28,7 @@ def login_required(role):
             if current == "superadmin" and role == "admin":
                 return redirect(url_for("admin.admins"))      # the superadmin only manages admin accounts
             if current != role:
-                return redirect(url_for("auth.admin_login" if role in ("admin", "superadmin") else "auth.login"))
+                return redirect(url_for("auth.login"))
             if role == "student" and request.endpoint not in HOLD_PAGES and service().on_hold(session["uid"]):
                 return redirect(url_for("student.hold"))   # must settle at the office first
             return view(*args, **kwargs)

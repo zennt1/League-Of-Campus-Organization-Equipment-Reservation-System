@@ -1,0 +1,33 @@
+{# Form pieces shared by the login, sign-up and forgot-password pages. #}
+{% macro field(name, placeholder, icon, type="text", autocomplete="", value="", eye=False, strength=False, hint="", autofocus=False) %}
+<div class="input-group">
+  <div class="input-box">
+    <i class="bx {{ icon }}" aria-hidden="true"></i>
+    <input type="{{ type }}" name="{{ name }}" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}" autocomplete="{{ autocomplete }}" value="{{ value }}" {{ 'autofocus' if autofocus }}>
+    {% if eye %}<button type="button" class="eye" aria-label="Show password"><i class="bx bx-show"></i></button>{% endif %}
+  </div>
+  {% if strength %}<div class="strength" aria-hidden="true"><span></span><span></span><span></span><span></span><em></em></div>{% endif %}
+  {% if hint %}<small class="hint">{{ hint }}</small>{% endif %}
+  <small class="error-msg"></small>
+</div>
+{% endmacro %}
+
+{% macro question_select(questions, selected="") %}
+<div class="input-group">
+  <div class="input-box">
+    <i class="bx bx-help-circle" aria-hidden="true"></i>
+    <select name="security_question" aria-label="Security question">
+      <option value="">Choose a security question</option>
+      {% for q in questions %}<option value="{{ q }}" {{ 'selected' if q == selected }}>{{ q }}</option>{% endfor %}
+    </select>
+  </div>
+  <small class="hint">Used when resetting password.</small>
+  <small class="error-msg"></small>
+</div>
+{% endmacro %}
+
+
+
+{% macro lock_note(seconds, text) %}
+{% if seconds %}<div class="form-message error lock-note" role="alert">Too many failed attempts. Try again in <b data-countdown>{{ text }}</b>.</div>{% endif %}
+{% endmacro %}

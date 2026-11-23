@@ -17,4 +17,12 @@ save("reservations", [])
 save("penalties", [])
 save("appointments", [])
 save("settings", [{"id":1,"unavailable":["12:00","12:15","12:30","12:45"]}])   # 12:00 PM closed (demo)
+# demo security question for the sample students (answer: lco)
+from services.security_service import norm_answer
+_users = json.load(open("data/users.json"))
+for _u in _users:
+    if _u["role"] == "student":
+        _u["security_question"] = "What was the name of your first pet?"
+        _u["security_answer_hash"] = h(norm_answer("lco"))
+json.dump(_users, open("data/users.json", "w"), indent=2)
 print("Sample data created.")

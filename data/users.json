@@ -5,9 +5,18 @@
     "email": "admin@lco.edu",
     "password_hash": "scrypt:32768:8:1$Ju8yDuAyUgKpYMT1$50c87a2fa11353c5eb0c07d193d0295e6b2ea3d3d25f474d075778a22a6cdbfe77bdf28538ede8fc0cdc1eebbba16a8a08f53f77aa419f615fa3d9c4236ec54d",
     "role": "admin",
+    "section": "",
+    "warned": false,
+    "warning_comment": "",
+    "blocked": false,
+    "student_id": "",
+    "created_on": "2026-11-01",
+    "photo": "",
     "position": "Equipment Room Staff",
     "phone": "0917 000 0001",
-    "created_on": "2026-11-01"
+    "reliability_streak": 0,
+    "security_question": "",
+    "security_answer_hash": ""
   },
   {
     "id": 4,
@@ -30,7 +39,9 @@
     "section": "Grade 10-A",
     "warned": false,
     "warning_comment": "",
-    "blocked": false
+    "blocked": false,
+    "security_question": "What was the name of your first pet?",
+    "security_answer_hash": "scrypt:32768:8:1$ar6UFbnY7ZbQHrks$7c2e9984a5e0a442209c1a00c4ae74d151233c135e6334d181291ac6d70a118d88bef8f86ead22171f9131e551694e5ea24e584861b04ccfe28c635823b72508"
   },
   {
     "id": 3,
@@ -43,6 +54,27 @@
     "section": "Grade 10-B",
     "warned": false,
     "warning_comment": "",
-    "blocked": false
+    "blocked": false,
+    "security_question": "What was the name of your first pet?",
+    "security_answer_hash": "scrypt:32768:8:1$TplD7r0j9mh2WeIn$d65f21ee0388e2d2b8b3fe6b22b6de99cba1c1afc02f3779e84bc6c6789b71b2dde37a9f8d80d07933ad1d33a364715991c260744f1b8ef01afd4f5e8d0f9a6b"
+  },
+  {
+    "id": 5,
+    "name": "Sean",
+    "email": "name@csucc.edu.ph",
+    "password_hash": "scrypt:32768:8:1$WhG2BRITsCqCOrJw$51e6f1478152a4b2edb6e6a05fd28e14a18386a32173bbbf093c0f3ce180c86a0afdb0af34005bcca1f5721a0cfc3b8a7eeed3fc0e121bd2015152d19dfb7d72",
+    "role": "student",
+    "section": "BSIT",
+    "warned": false,
+    "warning_comment": "",
+    "blocked": false,
+    "student_id": "251-00233",
+    "created_on": "2026-11-22",
+    "photo": "user5.png",
+    "position": "",
+    "phone": "",
+    "reliability_streak": 0,
+    "security_question": "What was the name of your first pet?",
+    "security_answer_hash": "scrypt:32768:8:1$0Lsrz1zBzxzAS0l9$47f8c28bfdf190f26c4c0a38cf4c23f735ab36238b5351ba79fb48d65ac33b4c921e32fcf09c6490a7e644b79fbbbb7ab075abee5ae5421bb6faed4fea9d5e8a"
   }
 ]

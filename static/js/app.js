@@ -27,8 +27,10 @@ document.querySelectorAll("[data-set-all]").forEach(button => button.addEventLis
 const live = document.querySelector("[data-live-url]");
 if (live) {
   const calendar = document.getElementById("calendar"), dayBox = document.getElementById("cal-day");
-  const state = { events: [], month: new Date(), selected: new Date().toLocaleDateString("en-CA") };
   const pad = n => String(n).padStart(2, "0");
+  // Build local calendar keys explicitly; locale date formatting varies by browser.
+  const dateKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const state = { events: [], month: new Date(), selected: dateKey(new Date()) };
 
   function drawDay() {
     dayBox.replaceChildren();
@@ -45,7 +47,7 @@ if (live) {
     });
   }
   function drawCalendar() {
-    const y = state.month.getFullYear(), m = state.month.getMonth(), today = new Date().toLocaleDateString("en-CA");
+    const y = state.month.getFullYear(), m = state.month.getMonth(), today = dateKey(new Date());
     document.getElementById("cal-title").textContent = state.month.toLocaleString("en", { month: "long", year: "numeric" });
     let html = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(d => `<div class="cal-h">${d}</div>`).join("");
     html += "<div></div>".repeat(new Date(y, m, 1).getDay());
@@ -61,9 +63,22 @@ if (live) {
 
   async function refresh() {
     try {
-      const response = await fetch(live.dataset.liveUrl);
-      if (response.redirected) { document.getElementById("live-clock").textContent = "paused, reload the page"; return; }   // never follow a redirect into a login page
+      const response = await fetch(live.dataset.liveUrl, {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        credentials: "same-origin"
+      });
+      // Flask redirects expired sessions to the shared login page. Move the
+      // whole page there instead of leaving stale dashboard data on screen.
+      if (response.redirected) { window.location.assign(response.url); return; }
+      if (!response.ok) throw new Error(`Live tracker returned ${response.status}`);
+      if (!response.headers.get("content-type")?.includes("application/json")) {
+        throw new Error("Live tracker did not return JSON");
+      }
       const data = await response.json();
+      if (!data.stats || !Array.isArray(data.events) || typeof data.now !== "string") {
+        throw new Error("Live tracker response is incomplete");
+      }
       live.querySelectorAll("[data-stat]").forEach(el => el.textContent = data.stats[el.dataset.stat] ?? "–");
       state.events = data.events;
       document.getElementById("live-clock").textContent = "updated " + data.now.slice(11);

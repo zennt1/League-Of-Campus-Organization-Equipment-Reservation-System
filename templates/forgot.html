@@ -1,0 +1,18 @@
+{% extends "auth_base.html" %}
+{% from "_auth_macros.html" import field, question_select, lock_note %}
+{% block title %}Reset password - LCO Equipment{% endblock %}
+{% block heading %}Reset your password{% endblock %}
+{% block sub %}Enter your details and the answer to your security question. Staff reset their password through the superadmin.{% endblock %}
+{% block content %}
+<form method="post" class="auth-form" data-mode="reset" data-lock="{{ lock_seconds }}" novalidate>
+  {{ lock_note(lock_seconds, lock_text) }}
+  {{ field("student_id", "Student ID", "bx-id-card", autocomplete="off", value=form.get("student_id", ""), autofocus=True) }}
+  {{ field("email", "School email", "bx-mail-send", type="email", autocomplete="email", value=form.get("email", "")) }}
+  {{ question_select(questions, form.get("security_question", "")) }}
+  {{ field("security_answer", "Your answer", "bx-key", autocomplete="off") }}
+  {{ field("new_password", "New password", "bxs-lock-alt", type="password", autocomplete="new-password", eye=True, strength=True) }}
+  {{ field("confirm", "Confirm new password", "bxs-lock-alt", type="password", autocomplete="new-password", eye=True) }}
+  <button type="submit" class="submit-btn">Reset password</button>
+</form>
+<p class="auth-switch">Remembered it? <a href="{{ url_for('auth.login') }}">Back to log in</a></p>
+{% endblock %}

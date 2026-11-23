@@ -1,0 +1,90 @@
+"""Dashboard regression tests using temporary JSON data only."""
+import json
+import os
+import tempfile
+import unittest
+from datetime import date, timedelta
+
+import config
+
+
+class DashboardRegression(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        config.DATA_DIR = self.tmp.name
+        today = date.today()
+        self.overdue_day = (today - timedelta(days=1)).isoformat()
+        self.near_day = (today + timedelta(days=1)).isoformat()
+        self.second_day = (today + timedelta(days=2)).isoformat()
+        self.later_day = (today + timedelta(days=3)).isoformat()
+
+        users = [
+            {"id": 1, "name": "Student Test", "email": "student@test.edu", "password_hash": "unused",
+             "role": "student", "student_id": "S-1", "section": "10-A"},
+            {"id": 2, "name": "Admin Test", "email": "admin@test.edu", "password_hash": "unused",
+             "role": "admin", "position": "Staff"},
+        ]
+        equipment = [
+            {"id": 1, "name": "Projector", "category": "Display", "total": 5,
+             "available": 1, "condition": "Good", "price": 100, "icon": "📽️", "damaged": 0}
+        ]
+        reservations = []
+        for rid, due in enumerate((self.later_day, self.overdue_day, self.second_day, self.near_day), start=1):
+            reservations.append({
+                "id": rid, "user_id": 1, "equipment_id": 1, "quantity": 1,
+                "slot": "08:00", "borrow_date": today.isoformat(), "return_by": due,
+                "status": "borrowed", "note": "", "extended": False,
+                "created_at": today.isoformat(), "marked_overdue": False,
+                "checked_out_at": "", "returned_at": "", "late_fine": 0,
+            })
+
+        for filename, rows in (("users.json", users), ("equipment.json", equipment),
+                               ("reservations.json", reservations)):
+            with open(os.path.join(self.tmp.name, filename), "w", encoding="utf-8") as f:
+                json.dump(rows, f)
+
+        from app import create_app
+        self.app = create_app()
+        self.app.config.update(TESTING=True)
+        self.client = self.app.test_client()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def sign_in_as(self, role, uid):
+        with self.client.session_transaction() as sess:
+            sess["uid"] = uid
+            sess["role"] = role
+            sess["name"] = "Student Test" if role == "student" else "Admin Test"
+
+    def test_student_due_soon_shows_nearest_non_overdue_returns(self):
+        self.sign_in_as("student", 1)
+        response = self.client.get("/dashboard")
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        start = html.index('<h2>Due soon</h2>')
+        end = html.index('</section>', start)
+        due_panel = html[start:end]
+        self.assertLess(due_panel.index(self.near_day), due_panel.index(self.second_day))
+        self.assertNotIn(self.overdue_day, due_panel)
+        self.assertNotIn(self.later_day, due_panel)
+
+    def test_admin_live_count_is_labeled_as_current_items_out(self):
+        self.sign_in_as("admin", 2)
+        response = self.client.get("/admin/dashboard")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Items currently out", response.data)
+        self.assertNotIn(b"Items out today", response.data)
+
+        live = self.client.get("/admin/api/live")
+        self.assertEqual(live.status_code, 200)
+        self.assertEqual(live.get_json()["stats"]["borrowed"], 4)
+
+    def test_live_api_requires_a_session(self):
+        response = self.client.get("/api/live")
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["Location"], "/login")
+
+
+if __name__ == "__main__":
+    unittest.main()
