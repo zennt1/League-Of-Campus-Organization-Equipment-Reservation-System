@@ -80,3 +80,8 @@
   outline: 2px solid var(--orange);
   outline-offset: 3px;
 }
+
+/* Stage 2: official LCO logo and uploaded profile photos in the navbar */
+.brand { gap: 0; min-width: 42px; justify-content: center; }
+.brand-logo { display: block; width: 42px; height: 42px; object-fit: contain; }
+.avatar-photo { display: block; object-fit: cover; overflow: hidden; }

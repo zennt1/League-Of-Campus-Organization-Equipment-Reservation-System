@@ -70,11 +70,11 @@
     "blocked": false,
     "student_id": "251-00233",
     "created_on": "2026-11-22",
-    "photo": "user5.png",
+    "photo": "profile_5_5f708cf0349d4ef4afa0320e1d1a8cf4.jpg",
     "position": "",
     "phone": "",
     "reliability_streak": 0,
     "security_question": "What was the name of your first pet?",
-    "security_answer_hash": "scrypt:32768:8:1$0Lsrz1zBzxzAS0l9$47f8c28bfdf190f26c4c0a38cf4c23f735ab36238b5351ba79fb48d65ac33b4c921e32fcf09c6490a7e644b79fbbbb7ab075abee5ae5421bb6faed4fea9d5e8a"
+    "security_answer_hash": "scrypt:32768:8:1$nnjD20YSe6365CYi$daab63fabb08489acd6a33e865c1eed0788f8b5acf1fdd8c8ee39bd560354e5a0f8781516cecb1e37306505c77d98553dec99440b68b0f6ab879184b554e3989"
   }
 ]

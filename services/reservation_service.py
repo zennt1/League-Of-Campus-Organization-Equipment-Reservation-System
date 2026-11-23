@@ -1,10 +1,10 @@
 """Business rules live here, not in the routes."""
 from collections import Counter
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import config
-from exceptions import BadCredentialsError, LimitError, OutOfStockError, ValidationError
+from exceptions import AuthError, BadCredentialsError, LimitError, OutOfStockError, ValidationError
 from .security_service import SECURITY_QUESTIONS, norm_answer
 from models import User, Equipment, Reservation
 from models.reservation import ACTIVE
@@ -289,63 +289,254 @@ class ReservationService:
             raise LimitError(f"Your {tier.name} tier allows {tier.max_reservations()} active reservation(s) at a time.")
         return user, start, end, tier
 
+   
     def reserve(self, user_id, equipment_id, quantity, borrow_date, slot, return_date=""):
         qty = self._positive_int(quantity)
-        self._validate_borrowing(user_id, borrow_date, slot, return_date, item_count=qty)
+
+        # Expire old offers and issue new offers before checking stock.
+        self._process_waitlist(equipment_id)
+
+        active_offers = [
+            w for w in (self._waitlists.all() if self._waitlists else [])
+            if w.get("equipment_id") == equipment_id
+            and w.get("status") == "offered"
+        ]
+
+        # If priority offers exist, only students holding an offer may reserve.
+        if active_offers:
+            my_offers = [
+                w for w in active_offers
+                if w.get("user_id") == user_id
+            ]
+
+            if not my_offers:
+                raise ValidationError(
+                    "This equipment is currently reserved for students on the priority waitlist."
+                )
+
+            if qty > len(my_offers):
+                raise ValidationError(
+                    "Your priority offer only allows you to reserve the quantity offered."
+                )
+
+        self._validate_borrowing(
+            user_id, borrow_date, slot, return_date, item_count=qty
+        )
+
         item = Equipment.from_dict(self._eq.get(equipment_id))
+
         if qty > item.available:
-            raise OutOfStockError(f"Only {item.available} {item.name} left in stock.")
+            raise OutOfStockError(
+                f"Only {item.available} {item.name} left in stock."
+            )
+
         item.take(qty)
         self._eq.update(item.id, item.to_dict())
-        self._res.add(Reservation(0, user_id, equipment_id, qty, slot, borrow_date,
-                                  return_date or borrow_date).to_dict())
+
+        self._res.add(
+            Reservation(
+                0, user_id, equipment_id, qty, slot, borrow_date,
+                return_date or borrow_date
+            ).to_dict()
+        )
+
         self._fulfill_waitlist(user_id, equipment_id)
+        self._process_waitlist(equipment_id)
+
+
+    WAITLIST_OFFER_HOURS = 24
 
     def join_waitlist(self, user_id, equipment_id):
         if self._waitlists is None:
             raise ValidationError("The waitlist is not configured.")
-        item = Equipment.from_dict(self._eq.get(equipment_id))
-        if item.available > 0:
-            raise ValidationError("This item is currently available. You can reserve it now.")
-        existing = [w for w in self._waitlists.all() if w["user_id"] == user_id
-                    and w["equipment_id"] == equipment_id and w["status"] == "waiting"]
-        if existing:
-            raise ValidationError("You are already on the waitlist for this item.")
-        self._waitlists.add({"user_id": user_id, "equipment_id": equipment_id,
-                             "status": "waiting", "priority": 0, "comment": "", "created_at": datetime.now().isoformat(timespec="seconds"),
-                             "notified_at": ""})
 
-    def _notify_waitlist(self, equipment_id):
-        """Observer notification: newly available stock alerts the oldest waiting students."""
+        self._process_waitlist(equipment_id)
+
+        item = Equipment.from_dict(self._eq.get(equipment_id))
+
+        if item.available > 0:
+            raise ValidationError(
+                "This item is currently available. You can reserve it now."
+            )
+
+        existing = [
+            w for w in self._waitlists.all()
+            if w["user_id"] == user_id
+            and w["equipment_id"] == equipment_id
+            and w["status"] in ("waiting", "offered")
+        ]
+
+        if existing:
+            raise ValidationError(
+                "You are already on the waitlist for this item."
+            )
+
+        self._waitlists.add({
+            "user_id": user_id,
+            "equipment_id": equipment_id,
+            "status": "waiting",
+            "priority": 0,
+            "comment": "",
+            "created_at": datetime.now().isoformat(timespec="seconds"),
+            "notified_at": "",
+            "offered_at": "",
+            "offer_expires_at": "",
+        })
+    
+    def _waitlist_user_is_eligible(self, user_id, users_by_id):
+        """Check whether a student can currently receive a priority offer."""
+        user = users_by_id.get(user_id)
+
+        if not user or user.get("role") != "student":
+            return False
+
+        if user.get("blocked", False):
+            return False
+
+        if self._penalties and self._penalties.outstanding(user_id):
+            return False
+
+        if any(row.get("overdue") for row in self.views(user_id=user_id)):
+            return False
+
+        return True
+
+   
+    def _process_waitlist(self, equipment_id):
+        """Expire old offers and offer available stock to eligible students."""
         if self._waitlists is None:
             return
+
+        now = datetime.now()
+        rows = self._waitlists.all()
+        users_by_id = {
+            user["id"]: user for user in self._users.all()
+        }
+
+        # Expire offers that have passed their deadline or whose
+        # recipients are no longer eligible.
+        for row in rows:
+            if (
+                row.get("equipment_id") != equipment_id
+                or row.get("status") != "offered"
+            ):
+                continue
+
+            expires_at = row.get("offer_expires_at", "")
+
+            try:
+                if not expires_at:
+                    expired = True
+                else:
+                    expiry = datetime.fromisoformat(expires_at)
+
+                    if expiry.tzinfo is not None:
+                        expiry = expiry.astimezone().replace(tzinfo=None)
+
+                    expired = expiry <= now
+
+            except (ValueError, TypeError):
+                expired = True
+
+            eligible = self._waitlist_user_is_eligible(
+                row.get("user_id"), users_by_id
+            )
+
+            if expired or not eligible:
+                row["status"] = "expired"
+                row["expired_at"] = now.isoformat(timespec="seconds")
+
+                if not eligible:
+                    row["expiration_reason"] = "student_ineligible"
+
+                self._waitlists.update(row["id"], row)
+
+        # Reload after expired offers have been released.
+        rows = self._waitlists.all()
+
         item = Equipment.from_dict(self._eq.get(equipment_id))
-        available = item.available
-        waiting = sorted((w for w in self._waitlists.all()
-                          if w["equipment_id"] == equipment_id and w["status"] == "waiting"),
-                         key=lambda w: (w.get("created_at", ""), w["id"]))
-        for row in waiting[:available]:
-            row["status"] = "notified"
-            row["notified_at"] = datetime.now().isoformat(timespec="seconds")
+
+        active_offers = [
+            row for row in rows
+            if row.get("equipment_id") == equipment_id
+            and row.get("status") == "offered"
+        ]
+
+        # Each active offer protects one available unit.
+        remaining = max(0, item.available - len(active_offers))
+
+        if remaining == 0:
+            return
+
+        waiting = sorted(
+            (
+                row for row in rows
+                if row.get("equipment_id") == equipment_id
+                and row.get("status") == "waiting"
+                and self._waitlist_user_is_eligible(
+                    row.get("user_id"), users_by_id
+                )
+            ),
+            key=lambda row: (
+                row.get("created_at", ""),
+                row.get("id", 0),
+            ),
+        )
+
+        # Skip ineligible students and offer stock to the next
+        # eligible students in their original queue order.
+        for row in waiting[:remaining]:
+            row["status"] = "offered"
+            row["offered_at"] = now.isoformat(timespec="seconds")
+            row["offer_expires_at"] = (
+                now + timedelta(hours=self.WAITLIST_OFFER_HOURS)
+            ).isoformat(timespec="seconds")
+            row["notified_at"] = row["offered_at"]
+
             self._waitlists.update(row["id"], row)
+
+    def _notify_waitlist(self, equipment_id):
+        """Process priority offers whenever equipment becomes available."""
+        self._process_waitlist(equipment_id)
 
     def _fulfill_waitlist(self, user_id, equipment_id):
         if self._waitlists is None:
             return
+
         for row in self._waitlists.all():
-            if row["user_id"] == user_id and row["equipment_id"] == equipment_id and row["status"] == "notified":
+            if (
+                row.get("user_id") == user_id
+                and row.get("equipment_id") == equipment_id
+                and row.get("status") == "offered"
+            ):
                 row["status"] = "fulfilled"
+                row["fulfilled_at"] = datetime.now().isoformat(
+                    timespec="seconds"
+                )
                 self._waitlists.update(row["id"], row)
+
 
     def waitlist_for(self, user_id):
         if self._waitlists is None:
             return []
-        names = {e.id: e.name for e in self.list_equipment()}
-        return [dict(w, item=names.get(w["equipment_id"], "Equipment"))
-                for w in reversed(self._waitlists.all()) if w["user_id"] == user_id]
+
+        # Refresh priority offers and expire outdated ones.
+        for equipment in self.list_equipment():
+            self._process_waitlist(equipment.id)
+
+        names = {
+            equipment.id: equipment.name
+            for equipment in self.list_equipment()
+        }
+
+        return [
+            dict(w, item=names.get(w["equipment_id"], "Equipment"))
+            for w in reversed(self._waitlists.all())
+            if w["user_id"] == user_id
+        ]
 
     def admin_waitlists(self):
-        if self._waitlists is None: return []
+        if self._waitlists is None: return []   
         names = {e.id: e.name for e in self.list_equipment()}
         users = {u["id"]: u for u in self._users.all()}
         rows = []
@@ -475,9 +666,14 @@ class ReservationService:
 
     @staticmethod
     def _parse_date(text, label):
+        # HTML date inputs must arrive as exactly YYYY-MM-DD. Reject extended
+        # years and alternate ISO formats before parsing them.
+        import re
+        if not isinstance(text, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
+            raise ValidationError(f"Choose a valid {label} using a four-digit year.")
         try:
             return date.fromisoformat(text)
-        except (TypeError, ValueError):
+        except ValueError:
             raise ValidationError(f"Choose a valid {label}.")
 
     @staticmethod

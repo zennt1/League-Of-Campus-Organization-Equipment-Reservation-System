@@ -3,6 +3,7 @@ from flask import Blueprint, Response, abort, current_app, flash, jsonify, redir
 from exceptions import LCOError
 import config
 from .helpers import login_required, run_action, service
+from .photo_uploads import save_profile_photo
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -210,21 +211,22 @@ def profile():
 @bp.post("/profile/photo")
 @login_required("admin")
 def profile_photo():
-    photo = request.files.get("photo")
-    extension = photo.filename.rsplit(".", 1)[-1].lower() if photo and "." in photo.filename else ""
-    header = photo.stream.read(12) if photo else b""
-    if photo:
-        photo.stream.seek(0)
-    is_image = header.startswith((b"\x89PNG", b"\xff\xd8")) or (header[:4] == b"RIFF" and header[8:12] == b"WEBP")
-    if extension not in ("png", "jpg", "jpeg", "webp") or not is_image:
-        flash("Please choose a PNG, JPG or WEBP image.", "error")
-    else:
-        folder = os.path.join(current_app.static_folder, "uploads")
-        os.makedirs(folder, exist_ok=True)
-        name = f"user{session['uid']}.{extension}"
-        photo.save(os.path.join(folder, name))
-        service().set_photo(session["uid"], name)
-        flash("Profile photo updated.", "ok")
+    try:
+        save_profile_photo(
+            request.files.get("photo"),
+            session["uid"],
+        )
+    except ValueError as error:
+        flash(str(error), "error")
+        return redirect(url_for("admin.profile"))
+    except Exception:
+        flash(
+            "The profile photo could not be saved. Please try again.",
+            "error",
+        )
+        return redirect(url_for("admin.profile"))
+
+    flash("Profile photo updated.", "ok")
     return redirect(url_for("admin.profile"))
 
 

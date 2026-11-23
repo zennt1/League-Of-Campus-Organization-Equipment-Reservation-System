@@ -1,50 +1,73 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="head">
-  <div><h1>Equipment</h1><p class="muted">Pick a date and time, then press Reserve. Stock goes down as soon as you reserve.</p></div>
+  <div><h1>Equipment</h1><p class="muted">Choose a category, then select an item to reserve.</p></div>
   <input id="search" class="search" placeholder="Search equipment" aria-label="Search equipment">
 </div>
 
 <form id="filters" method="get" class="card filters pad">
   <label>Category
-    <select name="category"><option value="">All</option>
-      {% for c in categories %}<option {{ 'selected' if c == category }}>{{ c }}</option>{% endfor %}</select></label>
-  <label>Pick-up date<input type="date" name="date" value="{{ day }}"></label>
-  <label>Pick-up time
-    <select name="slot"><option value="">Choose a time…</option>
-      {% for period in ('AM', 'PM') %}<optgroup label="{{ period }}">
-        {% for t in times if t.period == period %}<option value="{{ t.value }}" {{ 'selected' if t.value == slot }} {{ 'disabled' if not t.open }}>{{ t.label }}{{ ' (not available)' if not t.open }}</option>{% endfor %}
-      </optgroup>{% endfor %}</select></label>
-  <label>Return date<input type="date" name="return_date" value="{{ return_date }}"></label>
-  <button class="btn ghost">Apply filter</button>
+    <select name="category" id="category-filter">
+      <option value="">All categories</option>
+      {% for c in categories %}<option value="{{ c }}" {{ 'selected' if c == category }}>{{ c }}</option>{% endfor %}
+    </select>
+  </label>
 </form>
 
 <section class="card table-wrap">
   <table id="equipment-table">
-    <thead><tr><th>Item</th><th>Category</th><th>Condition</th><th>In stock</th><th>Qty</th><th></th></tr></thead>
+    <thead><tr><th>Item</th><th>Category</th><th>Condition</th><th>In stock</th><th>Actions</th></tr></thead>
     <tbody>
     {% for e in items %}
       <tr>
-        <td><span class="item"><span class="item-icon">{{ e.icon }}</span><b>{{ e.name }}</b></span></td><td>{{ e.category }}</td><td>{{ e.condition }}</td>
+        <td><span class="item"><span class="item-icon">{{ e.icon }}</span><b>{{ e.name }}</b></span></td>
+        <td>{{ e.category }}</td><td>{{ e.condition }}</td>
         <td>{{ e.available }} of {{ e.total }}</td>
-        <td><input type="number" name="quantity" min="1" value="1" class="narrow" form="reserve-{{ e.id }}" aria-label="Quantity"></td>
         <td>
-          <form id="reserve-{{ e.id }}" class="reserve-form" method="post" action="{{ url_for('student.reserve', equipment_id=e.id) }}">
-            <input type="hidden" name="borrow_date" value="{{ day }}"><input type="hidden" name="slot" value="{{ slot }}"><input type="hidden" name="return_date" value="{{ return_date }}">
-            <button class="btn sm" {{ 'disabled' if e.available < 1 }}>Reserve</button>
-          </form>
-          {% if e.available < 1 %}
-            {% set waiting_for_item = waitlist | selectattr('equipment_id', 'equalto', e.id) | selectattr('status', 'equalto', 'waiting') | list %}
-            {% if waiting_for_item %}<small class="muted">You're on the waitlist</small>
-            {% else %}<form method="post" action="{{ url_for('student.waitlist', equipment_id=e.id) }}">
-              <button class="btn sm ghost">Join waitlist</button></form>{% endif %}
-          {% endif %}
+          <div class="equipment-actions">
+            <button type="button" class="btn sm open-reserve"
+              data-reserve-url="{{ url_for('student.reserve', equipment_id=e.id) }}"
+              data-item-name="{{ e.name }}" data-item-stock="{{ e.available }}"
+              {{ 'disabled' if e.available < 1 }}>Reserve</button>
+            {% if e.available < 1 %}
+              {% set waiting_for_item = waitlist | selectattr('equipment_id', 'equalto', e.id) | selectattr('status', 'equalto', 'waiting') | list %}
+              {% if waiting_for_item %}<small class="muted">You're on the waitlist</small>
+              {% else %}
+                <form method="post" action="{{ url_for('student.waitlist', equipment_id=e.id) }}">
+                  <button class="btn sm ghost" type="submit">Join waitlist</button>
+                </form>
+              {% endif %}
+            {% endif %}
+          </div>
         </td>
       </tr>
     {% else %}
-      <tr><td colspan="6" class="empty">No equipment found.</td></tr>
+      <tr><td colspan="5" class="empty">No equipment found.</td></tr>
     {% endfor %}
     </tbody>
   </table>
 </section>
+
+<dialog id="reserve-dialog" class="reserve-dialog" aria-labelledby="reserve-title">
+  <form id="reserve-dialog-form" method="post">
+    <div class="dialog-head">
+      <div><h2 id="reserve-title">Reserve equipment</h2><p id="reserve-item-summary" class="muted"></p></div>
+      <button type="button" class="dialog-close" id="close-reserve" aria-label="Close">×</button>
+    </div>
+    <div class="dialog-fields">
+      <label>Quantity<input type="number" name="quantity" min="1" value="1" required></label>
+      <label>Pick-up date<input type="date" name="borrow_date" min="{{ today }}" max="9999-12-31" required></label>
+      <label>Pick-up time
+        <select name="slot" required><option value="">Choose a time…</option>
+          {% for period in ('AM', 'PM') %}<optgroup label="{{ period }}">
+            {% for t in times if t.period == period %}<option value="{{ t.value }}" {{ 'disabled' if not t.open }}>{{ t.label }}{{ ' (not available)' if not t.open }}</option>{% endfor %}
+          </optgroup>{% endfor %}
+        </select>
+      </label>
+      <label>Return date<input type="date" name="return_date" min="{{ today }}" max="9999-12-31" required></label>
+    </div>
+    <p class="muted dialog-note">Your reservation will be submitted for staff approval. Stock is reserved when you submit.</p>
+    <div class="dialog-actions"><button type="button" class="btn ghost" id="cancel-reserve">Cancel</button><button type="submit" class="btn">Confirm reservation</button></div>
+  </form>
+</dialog>
 {% endblock %}

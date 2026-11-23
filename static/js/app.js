@@ -5,18 +5,14 @@ document.querySelectorAll("[data-confirm]").forEach(b =>
 const q = document.getElementById("search");
 if (q) q.addEventListener("input", () => {
   const t = q.value.toLowerCase();
-  document.querySelectorAll("#items-table tbody tr").forEach(r => r.hidden = !r.textContent.toLowerCase().includes(t));
+  document.querySelectorAll("#equipment-table tbody tr").forEach(r => r.hidden = !r.textContent.toLowerCase().includes(t));
 });
 
-// Items page: Reserve uses whatever is typed in the filter bar right now (no need to press Check availability)
+// Equipment category filtering applies immediately when the selection changes.
 const filters = document.getElementById("filters");
 if (filters) {
-  filters.querySelectorAll("select").forEach(box => box.addEventListener("change", () => filters.submit()));
-  document.querySelectorAll(".reserve-form").forEach(form => form.addEventListener("submit", () => {
-    form.elements.borrow_date.value = filters.elements.date.value;
-    form.elements.slot.value = filters.elements.slot.value;
-    form.elements.return_date.value = filters.elements.return_date.value;
-  }));
+  const category = filters.querySelector('select[name="category"]');
+  if (category) category.addEventListener("change", () => filters.submit());
 }
 
 // Admin availability page: open or close every time at once
@@ -81,10 +77,55 @@ if (live) {
       }
       live.querySelectorAll("[data-stat]").forEach(el => el.textContent = data.stats[el.dataset.stat] ?? "–");
       state.events = data.events;
-      document.getElementById("live-clock").textContent = "updated " + data.now.slice(11);
+      const clockMatch = data.now.match(/T?(\d{2}):(\d{2})/);
+      if (clockMatch) {
+        const hour24 = Number(clockMatch[1]), minute = clockMatch[2];
+        const hour12 = hour24 % 12 || 12;
+        document.getElementById("live-clock").textContent =
+          `Updated ${hour12}:${minute} ${hour24 >= 12 ? "PM" : "AM"}`;
+      } else {
+        document.getElementById("live-clock").textContent = "Updated recently";
+      }
       drawCalendar();
     } catch (error) { document.getElementById("live-clock").textContent = "reconnecting…"; }
   }
   refresh();
   setInterval(refresh, 5000);
 }
+// Checkout-style reservation dialog on the student equipment page.
+const reserveDialog = document.getElementById("reserve-dialog");
+if (reserveDialog) {
+  const reserveForm = document.getElementById("reserve-dialog-form");
+  const summary = document.getElementById("reserve-item-summary");
+  const closeDialog = () => reserveDialog.close();
+
+  document.querySelectorAll(".open-reserve").forEach(button => {
+    button.addEventListener("click", () => {
+      reserveForm.action = button.dataset.reserveUrl;
+      summary.textContent = `${button.dataset.itemName} · ${button.dataset.itemStock} available`;
+      reserveForm.elements.quantity.max = button.dataset.itemStock;
+      reserveForm.elements.quantity.value = "1";
+      reserveDialog.showModal();
+    });
+  });
+
+  document.getElementById("close-reserve").addEventListener("click", closeDialog);
+  document.getElementById("cancel-reserve").addEventListener("click", closeDialog);
+  reserveDialog.addEventListener("click", event => {
+    if (event.target === reserveDialog) closeDialog();
+  });
+}
+
+// Keep all native date controls within the four-digit-year range and reject
+// malformed values before submitting; server-side validators enforce this too.
+document.querySelectorAll('input[type="date"]').forEach(input => {
+  input.max = input.max || "9999-12-31";
+  input.addEventListener("change", () => {
+    if (input.value && !/^\d{4}-\d{2}-\d{2}$/.test(input.value)) {
+      input.setCustomValidity("Please enter a date with a four-digit year.");
+    } else {
+      input.setCustomValidity("");
+    }
+  });
+  input.addEventListener("input", () => input.setCustomValidity(""));
+});

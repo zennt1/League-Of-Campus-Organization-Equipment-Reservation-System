@@ -2,7 +2,7 @@
 {% from "_auth_macros.html" import field, question_select %}
 {% block title %}Create account - LCO Equipment{% endblock %}
 {% block heading %}Create your account{% endblock %}
-{% block sub %}Use your student ID and school email. Staff accounts are created by the LCO.{% endblock %}
+{% block sub %}Use your student ID and school email.{% endblock %}
 {% block content %}
 <form method="post" class="auth-form" data-mode="signup" novalidate>
   {{ field("student_id", "Student ID (e.g. 2024-0001)", "bx-id-card", autocomplete="off", value=form.get("student_id", ""), autofocus=True) }}

@@ -4,7 +4,7 @@
   <section class="card stats" style="grid-template-columns: repeat({{ keys | length }}, 1fr)">
     {% for key, label in keys %}<div><span class="muted">{{ label }}</span><b data-stat="{{ key }}">–</b></div>{% endfor %}
   </section>
-  <p class="live-status muted"><span class="live-dot"></span> Live tracker · <span id="live-clock">connecting…</span></p>
+  <p class="live-status muted"><span id="live-clock">Connecting…</span></p>
   <section class="card"><h2>Calendar <span class="cal-nav">
     <button type="button" class="btn sm ghost" data-cal="-1" aria-label="Previous month">‹</button><b id="cal-title"></b>
     <button type="button" class="btn sm ghost" data-cal="1" aria-label="Next month">›</button></span></h2>

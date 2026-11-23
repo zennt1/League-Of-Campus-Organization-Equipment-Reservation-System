@@ -1,5 +1,6 @@
 """Office appointments: a student on hold picks a day and time to come and settle."""
 from datetime import date
+import re
 import config
 from exceptions import ValidationError
 
@@ -9,6 +10,8 @@ class AppointmentService:
         self._store = storage
 
     def book(self, user_id, day, time):
+        if not isinstance(day, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
+            raise ValidationError("Choose a valid appointment date using a four-digit year.")
         try:
             when = date.fromisoformat(day)
         except ValueError:
