@@ -9,7 +9,7 @@
       {% for r in s.pending[:5] %}<tr><td>{{ r.student }}</td><td>{{ r.item }}</td></tr>
       {% else %}<tr><td colspan="2" class="empty">No pending requests.</td></tr>{% endfor %}</tbody></table></section>
     <section class="card"><h2>Stock by item <a href="{{ url_for('admin.equipment') }}">Manage equipment</a></h2><div class="pad">
-      {% for e in s.equipment %}<div class="bar-row"><span>{{ e.icon }} {{ e.name }}</span><div class="meter"><i style="width:{{ (e.available / e.total * 100) if e.total else 0 }}%"></i></div><small>{{ e.available }}/{{ e.total }}</small></div>
+      {% for e in s.equipment %}<div class="bar-row"><span>{{ e.name }}</span><div class="meter"><i style="width:{{ (e.available / e.total * 100) if e.total else 0 }}%"></i></div><small>{{ e.available }}/{{ e.total }}</small></div>
       {% else %}<p class="empty">Add equipment to see stock.</p>{% endfor %}</div></section>
   </div>
   <div class="stack">

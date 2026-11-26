@@ -18,7 +18,7 @@ def create_app():
     app = Flask(__name__)
     app.secret_key = config.SECRET_KEY
     app.permanent_session_lifetime = timedelta(hours=8)
-    app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024   # profile photos: 2 MB max
+    app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024   # profile and equipment photos: 5 MB max
     app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
     app.config["SESSION_COOKIE_HTTPONLY"] = True
 

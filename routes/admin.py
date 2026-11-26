@@ -4,6 +4,7 @@ from exceptions import LCOError
 import config
 from .helpers import login_required, run_action, service
 from .photo_uploads import save_profile_photo
+from .equipment_uploads import save_equipment_photo, validate_equipment_photo, remove_equipment_photo, delete_equipment_photo_file
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -74,29 +75,91 @@ def update_waitlist(waitlist_id):
 @bp.route("/equipment")
 @login_required("admin")
 def equipment():
-    return render_template("admin/equipment.html", items=service().list_equipment(), conditions=config.CONDITIONS, icons=config.ICONS)
+    return render_template("admin/equipment.html", items=service().list_equipment(), conditions=config.CONDITIONS)
 
 
 @bp.post("/equipment/add")
 @login_required("admin")
 def add_equipment():
     f = request.form
-    return run_action(lambda: service().add_equipment(f["name"], f["category"], f["total"], f["condition"], f.get("price", 0), f.get("icon", "📦")),
-                      "Item added.", "admin.equipment")
+    equipment_id = None
+    try:
+        equipment_id = service().add_equipment(
+            f["name"], f["category"], f["total"], f["condition"], f.get("price", 0)
+        )
+        upload = request.files.get("image")
+        if upload and upload.filename:
+            save_equipment_photo(upload, equipment_id)
+        flash("Item added.", "ok")
+    except (LCOError, ValueError) as error:
+        if equipment_id is not None:
+            try:
+                service().delete_equipment(equipment_id)
+            except Exception:
+                pass
+        flash(str(error), "error")
+    except Exception:
+        if equipment_id is not None:
+            try:
+                service().delete_equipment(equipment_id)
+            except Exception:
+                pass
+        flash("The equipment image could not be saved. Please try again.", "error")
+    return redirect(url_for("admin.equipment"))
 
 
 @bp.post("/equipment/<int:equipment_id>/update")
 @login_required("admin")
 def update_equipment(equipment_id):
     f = request.form
-    return run_action(lambda: service().update_equipment(equipment_id, f["name"], f["category"], f["total"], f["condition"], f.get("price", 0), f.get("icon", "📦")),
-                      "Item updated.", "admin.equipment")
+    try:
+        item = next((item for item in service().list_equipment() if item.id == equipment_id), None)
+        if item is None:
+            abort(404)
+        upload = request.files.get("image")
+        if upload and upload.filename:
+            validate_equipment_photo(upload)
+        service().update_equipment(
+            equipment_id, f["name"], f["category"], f["total"],
+            f["condition"], f.get("price", 0), item.icon
+        )
+        if upload and upload.filename:
+            save_equipment_photo(upload, equipment_id)
+        flash("Item updated.", "ok")
+    except (LCOError, ValueError) as error:
+        flash(str(error), "error")
+    except Exception:
+        flash("The equipment image could not be saved. Please try again.", "error")
+    return redirect(url_for("admin.equipment"))
+
+
+@bp.post("/equipment/<int:equipment_id>/image/remove")
+@login_required("admin")
+def remove_equipment_image(equipment_id):
+    try:
+        remove_equipment_photo(equipment_id)
+        flash("Equipment photograph removed.", "ok")
+    except LCOError as error:
+        flash(str(error), "error")
+    except Exception:
+        flash("The equipment photograph could not be removed. Please try again.", "error")
+    return redirect(url_for("admin.equipment"))
 
 
 @bp.post("/equipment/<int:equipment_id>/delete")
 @login_required("admin")
 def delete_equipment(equipment_id):
-    return run_action(lambda: service().delete_equipment(equipment_id), "Item deleted.", "admin.equipment")
+    try:
+        item = next((item for item in service().list_equipment() if item.id == equipment_id), None)
+        if item is None:
+            abort(404)
+        service().delete_equipment(equipment_id)
+        if item.image:
+            delete_equipment_photo_file(item.image)
+        flash("Item deleted.", "ok")
+    except LCOError as error:
+        flash(str(error), "error")
+    return redirect(url_for("admin.equipment"))
 
 
 # ---- users
@@ -186,7 +249,7 @@ def save_all_equipment():
             i = item.id
             service().update_equipment(i, f.get(f"name_{i}", item.name), f.get(f"category_{i}", item.category),
                                        f.get(f"total_{i}", item.total), f.get(f"condition_{i}", item.condition),
-                                       f.get(f"price_{i}", item.price), f.get(f"icon_{i}", item.icon))
+                                       f.get(f"price_{i}", item.price), item.icon)
     return run_action(save, "All changes saved.", "admin.equipment")
 
 

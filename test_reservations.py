@@ -124,6 +124,19 @@ class ReservationRegression(unittest.TestCase):
 
     # EXISTING RESERVATION TESTS
 
+    def test_equipment_image_is_preserved_when_equipment_details_change(self):
+        self.service.set_equipment_image(1, "equipment_1_test.jpg")
+        self.service.update_equipment(1, "Projector Updated", "Display", 5, "Good", 1000)
+        item = self.service._eq.get(1)
+        self.assertEqual(item["image"], "equipment_1_test.jpg")
+        self.assertEqual(item["name"], "Projector Updated")
+
+    def test_reservation_view_includes_equipment_image(self):
+        self.service.set_equipment_image(1, "equipment_1_test.jpg")
+        self.reserve()
+        row = self.service.views(user_id=1)[0]
+        self.assertEqual(row["item_image"], "equipment_1_test.jpg")
+
     def test_reservation_deducts_stock_immediately(self):
         self.reserve(quantity=1)
         self.assertEqual(self.available_stock(), 4)

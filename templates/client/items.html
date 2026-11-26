@@ -16,18 +16,19 @@
 
 <section class="card table-wrap">
   <table id="equipment-table">
-    <thead><tr><th>Item</th><th>Category</th><th>Condition</th><th>In stock</th><th>Actions</th></tr></thead>
+    <thead><tr><th>Photo</th><th>Item</th><th>Category</th><th>Condition</th><th>In stock</th><th>Actions</th></tr></thead>
     <tbody>
     {% for e in items %}
       <tr>
-        <td><span class="item"><span class="item-icon">{{ e.icon }}</span><b>{{ e.name }}</b></span></td>
+        <td>{% if e.image %}<img class="equipment-thumb" src="{{ url_for('static', filename='uploads/equipment/' ~ e.image) }}" alt="{{ e.name }} photo">{% else %}<div class="equipment-placeholder">No photo</div>{% endif %}</td>
+        <td><b>{{ e.name }}</b></td>
         <td>{{ e.category }}</td><td>{{ e.condition }}</td>
         <td>{{ e.available }} of {{ e.total }}</td>
         <td>
           <div class="equipment-actions">
             <button type="button" class="btn sm open-reserve"
               data-reserve-url="{{ url_for('student.reserve', equipment_id=e.id) }}"
-              data-item-name="{{ e.name }}" data-item-stock="{{ e.available }}"
+              data-item-name="{{ e.name }}" data-item-stock="{{ e.available }}" data-item-image="{{ url_for('static', filename='uploads/equipment/' ~ e.image) if e.image else '' }}"
               {{ 'disabled' if e.available < 1 }}>Reserve</button>
             {% if e.available < 1 %}
               {% set waiting_for_item = waitlist | selectattr('equipment_id', 'equalto', e.id) | selectattr('status', 'equalto', 'waiting') | list %}
@@ -42,7 +43,7 @@
         </td>
       </tr>
     {% else %}
-      <tr><td colspan="5" class="empty">No equipment found.</td></tr>
+      <tr><td colspan="6" class="empty">No equipment found.</td></tr>
     {% endfor %}
     </tbody>
   </table>
@@ -54,6 +55,7 @@
       <div><h2 id="reserve-title">Reserve equipment</h2><p id="reserve-item-summary" class="muted"></p></div>
       <button type="button" class="dialog-close" id="close-reserve" aria-label="Close">×</button>
     </div>
+    <div class="checkout-equipment-photo"><img id="reserve-item-photo" alt="Equipment photograph" hidden><div id="reserve-item-photo-placeholder" class="equipment-placeholder">No photo available</div></div>
     <div class="dialog-fields">
       <label>Quantity<input type="number" name="quantity" min="1" value="1" required></label>
       <label>Pick-up date<input type="date" name="borrow_date" min="{{ today }}" max="9999-12-31" required></label>

@@ -85,18 +85,27 @@ class ReservationService:
     def list_equipment(self):
         return [Equipment.from_dict(d) for d in self._eq.all()]
 
-    def add_equipment(self, name, category, total, condition="Good", price=0, icon="📦"):
-        item = Equipment(0, name, category, total, condition=self._condition(condition), price=self._price(price), icon=icon)
-        self._eq.add(item.to_dict())
+    def add_equipment(self, name, category, total, condition="Good", price=0, icon="📦", image=""):
+        item = Equipment(0, name, category, total, condition=self._condition(condition), price=self._price(price), icon=icon, image=image)
+        return self._eq.add(item.to_dict())["id"]
 
-    def update_equipment(self, equipment_id, name, category, total, condition="Good", price=0, icon="📦"):
+    def update_equipment(self, equipment_id, name, category, total, condition="Good", price=0, icon="📦", image=None):
         item = Equipment.from_dict(self._eq.get(equipment_id))
         item.name, item.category, item.total = name, category, total
         item.condition = self._condition(condition)
         item.price = self._price(price)
-        item.icon = icon
+        item.icon = icon  # Legacy compatibility; equipment icons are no longer shown.
+        if image is not None:
+            item.image = image
         self._eq.update(equipment_id, item.to_dict())
         self._notify_waitlist(equipment_id)
+
+    def set_equipment_image(self, equipment_id, filename):
+        item = Equipment.from_dict(self._eq.get(equipment_id))
+        old_filename = item.image
+        item.image = filename or ""
+        self._eq.update(equipment_id, item.to_dict())
+        return old_filename
 
     def delete_equipment(self, equipment_id):
         if any(r["equipment_id"] == equipment_id and r["status"] in ACTIVE for r in self._res.all()):
@@ -222,7 +231,7 @@ class ReservationService:
         stats = {"pending": count["pending"], "approved": count["approved"], "borrowed": count["borrowed"],
                  "overdue": sum(r["overdue"] for r in rows), "in_stock": sum(e.available for e in self.list_equipment())}
         events = [{"date": r["borrow_date"], "time": pretty_time(r["slot"]), "who": r["student"],
-                   "title": f'{r["item_icon"]} {r["item"]} × {r["quantity"]}',
+                   "title": f'{r["item"]} × {r["quantity"]}',
                    "status": "overdue" if r["overdue"] else r["status"]}
                   for r in rows if r["status"] not in ("cancelled", "rejected")]
         names = {u["id"]: u["name"] for u in self._users.all()}
@@ -608,14 +617,14 @@ class ReservationService:
     def views(self, user_id=None, status=None, date_from=None, date_to=None, section=None):
         equipment = self.list_equipment()
         names = {e.id: e.name for e in equipment}
-        icons = {e.id: e.icon for e in equipment}
+        images = {e.id: e.image for e in equipment}
         users = {u["id"]: u for u in self._users.all()}
         rows = []
         for data in reversed(self._res.all()):
             res = Reservation.from_dict(data)
             row = res.to_dict()
             student = users.get(res.user_id, {})
-            row.update(item=names.get(res.equipment_id, "Deleted item"), item_icon=icons.get(res.equipment_id, "📦"),
+            row.update(item=names.get(res.equipment_id, "Deleted item"), item_image=images.get(res.equipment_id, ""),
                        student_id=student.get("student_id", ""), student=student.get("name", "Unknown"), email=student.get("email", ""),
                        section=student.get("section", ""), overdue=res.is_overdue,
                        fine=res.fine, late_days=res.late_days)

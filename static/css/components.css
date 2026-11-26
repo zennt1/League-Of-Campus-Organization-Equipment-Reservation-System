@@ -109,6 +109,10 @@ select:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px 
 .edit-box summary { list-style: none; cursor: pointer; color: var(--green); font-weight: 700; }
 .edit-box summary::-webkit-details-marker { display: none; }
 .edit-box summary:hover { color: var(--green-dark); }
+/* The summary is both a disclosure control and a button; keep its label readable. */
+.edit-box summary.btn { color: #fff; }
+.edit-box summary.btn:hover { color: #fff; background: var(--green-dark); border-color: var(--green-dark); }
+.edit-box summary.btn:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
 .edit-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding: 12px; border-radius: 8px; background: #f8faf9; }
 .hours { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 16px; }
 .hour { padding: 7px 13px; border: 1px solid var(--line); border-radius: 99px; background: #fff; cursor: pointer; transition: all .2s ease; }
@@ -138,7 +142,8 @@ select:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px 
 .big { font-size: 20px; font-weight: 700; }
 
 /* Live tracker and calendar */
-.live-status { display: flex; align-items: center; justify-content: center; margin: -6px 0 12px; font-size: 12px; text-align: center; color: var(--muted); }
+.live-status { display: flex; align-items: center; justify-content: center; margin: 0 0 16px; padding: 9px 12px; text-align: center; }
+#live-clock { color: var(--green-dark); font-size: 17px; font-weight: 800; letter-spacing: .2px; font-variant-numeric: tabular-nums; }
 .cal-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; padding: 14px 16px; }
 .cal-h { text-align: center; font-size: 11px; font-weight: 800; color: var(--muted); }
@@ -165,7 +170,7 @@ select:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px 
 /* Reliability tier comparison */
 .tier-ladder-card { margin-top: 16px; padding: 0 20px 20px; }
 .tier-ladder-card .tier-top { margin: 0 -20px; }
-.tier-ladder-card .tier-intro { max-width: 620px; margin: 14px auto 18px; padding: 12px 16px; border-left: 3px solid var(--green); border-radius: 0 8px 8px 0; background: #f5f8f6; line-height: 1.6; text-align: center; }
+.tier-ladder-card .tier-intro { box-sizing: border-box; width: min(100%, 680px); margin: 18px auto 22px; padding: 14px 20px; border-left: 4px solid var(--green); border-radius: 0 9px 9px 0; background: #f5f8f6; color: var(--ink); font-size: 13px; line-height: 1.7; text-align: center; }
 .tier-ladder-card .table-wrap { overflow-x: auto; }
 .tier-ladder-card table { min-width: 650px; }
 .tier-ladder-card .current-tier { background: #e8f3ed; }
@@ -238,3 +243,16 @@ select:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px 
 .dialog-note { margin: 16px 0; }
 .dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
 @media (max-width: 560px) { .dialog-fields { grid-template-columns: 1fr; } .reserve-dialog form { padding: 16px; } }
+
+/* Equipment photographs */
+.equipment-thumb { width: 76px; height: 58px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; }
+.equipment-mini-thumb { width: 44px; height: 36px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); flex: 0 0 auto; }
+.equipment-placeholder, .equipment-mini-placeholder { display: inline-flex; align-items: center; justify-content: center; color: var(--muted); background: var(--surface, #f4f6f4); border: 1px dashed var(--line); border-radius: 8px; font-size: 11px; min-width: 76px; min-height: 58px; padding: 6px; text-align: center; }
+.equipment-mini-placeholder { min-width: 44px; min-height: 36px; font-size: 9px; }
+.reservation-item { display: flex; align-items: center; gap: 9px; }
+.equipment-photo-editor { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px 0 4px; }
+.equipment-preview { width: 132px; height: 96px; object-fit: cover; border-radius: 9px; border: 1px solid var(--line); }
+.upload-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; }
+.upload-field input { max-width: 100%; font-weight: 400; }
+.checkout-equipment-photo { margin: 16px 0 4px; }
+.checkout-equipment-photo img { display: block; width: 100%; max-height: 190px; object-fit: contain; border-radius: 9px; background: var(--surface, #f4f6f4); }

@@ -103,6 +103,10 @@ if (reserveDialog) {
     button.addEventListener("click", () => {
       reserveForm.action = button.dataset.reserveUrl;
       summary.textContent = `${button.dataset.itemName} · ${button.dataset.itemStock} available`;
+      const photo = document.getElementById("reserve-item-photo");
+      const photoPlaceholder = document.getElementById("reserve-item-photo-placeholder");
+      if (button.dataset.itemImage) { photo.src = button.dataset.itemImage; photo.hidden = false; photoPlaceholder.hidden = true; }
+      else { photo.removeAttribute("src"); photo.hidden = true; photoPlaceholder.hidden = false; }
       reserveForm.elements.quantity.max = button.dataset.itemStock;
       reserveForm.elements.quantity.value = "1";
       reserveDialog.showModal();
@@ -113,6 +117,80 @@ if (reserveDialog) {
   document.getElementById("cancel-reserve").addEventListener("click", closeDialog);
   reserveDialog.addEventListener("click", event => {
     if (event.target === reserveDialog) closeDialog();
+  });
+}
+
+// Admin equipment editor: use a confirmation modal, matching the student reservation dialog pattern.
+const equipmentEditDialog = document.getElementById("equipment-edit-dialog");
+if (equipmentEditDialog) {
+  const equipmentEditForm = document.getElementById("equipment-edit-form");
+  const equipmentEditSummary = document.getElementById("equipment-edit-summary");
+  const closeEquipmentEdit = () => equipmentEditDialog.close();
+
+  document.querySelectorAll(".open-equipment-edit").forEach(button => {
+    button.addEventListener("click", () => {
+      equipmentEditForm.action = button.dataset.editUrl;
+      const photo = document.getElementById("equipment-edit-photo");
+      const photoPlaceholder = document.getElementById("equipment-edit-photo-placeholder");
+      const removePhoto = document.getElementById("remove-equipment-photo");
+      removePhoto.formAction = button.dataset.removeImageUrl;
+      if (button.dataset.image) { photo.src = button.dataset.image; photo.hidden = false; photoPlaceholder.hidden = true; removePhoto.hidden = false; }
+      else { photo.removeAttribute("src"); photo.hidden = true; photoPlaceholder.hidden = false; removePhoto.hidden = true; }
+      equipmentEditForm.elements.image.value = "";
+      equipmentEditForm.elements.name.value = button.dataset.name;
+      equipmentEditForm.elements.category.value = button.dataset.category;
+      equipmentEditForm.elements.total.value = button.dataset.total;
+      equipmentEditForm.elements.price.value = button.dataset.price;
+      equipmentEditForm.elements.condition.value = button.dataset.condition;
+      equipmentEditSummary.textContent = `Editing ${button.dataset.name}`;
+      equipmentEditDialog.showModal();
+    });
+  });
+
+  equipmentEditForm.elements.image.addEventListener("change", () => {
+    const file = equipmentEditForm.elements.image.files[0];
+    if (!file) return;
+    const photo = document.getElementById("equipment-edit-photo");
+    const placeholder = document.getElementById("equipment-edit-photo-placeholder");
+    photo.src = URL.createObjectURL(file);
+    photo.hidden = false;
+    placeholder.hidden = true;
+  });
+
+  document.getElementById("close-equipment-edit").addEventListener("click", closeEquipmentEdit);
+  document.getElementById("cancel-equipment-edit").addEventListener("click", closeEquipmentEdit);
+  equipmentEditDialog.addEventListener("click", event => {
+    if (event.target === equipmentEditDialog) closeEquipmentEdit();
+  });
+}
+
+// Admin reservation editor: show borrowed-item details and return controls in a modal.
+const reservationEditDialog = document.getElementById("reservation-edit-dialog");
+if (reservationEditDialog) {
+  const reservationEditForm = document.getElementById("reservation-edit-form");
+  const closeReservationEdit = () => reservationEditDialog.close();
+  document.querySelectorAll(".open-reservation-edit").forEach(button => {
+    button.addEventListener("click", () => {
+      reservationEditForm.action = button.dataset.editUrl;
+      const reservationPhoto = document.getElementById("reservation-edit-photo");
+      const reservationPhotoPlaceholder = document.getElementById("reservation-edit-photo-placeholder");
+      if (button.dataset.itemImage) { reservationPhoto.src = button.dataset.itemImage; reservationPhoto.hidden = false; reservationPhotoPlaceholder.hidden = true; }
+      else { reservationPhoto.removeAttribute("src"); reservationPhoto.hidden = true; reservationPhotoPlaceholder.hidden = false; }
+      document.getElementById("reservation-edit-student").value = button.dataset.student;
+      document.getElementById("reservation-edit-item").value = button.dataset.item;
+      document.getElementById("reservation-edit-quantity").value = button.dataset.quantity;
+      document.getElementById("reservation-edit-pickup").value = button.dataset.borrowDate;
+      document.getElementById("reservation-edit-slot").value = button.dataset.slot;
+      document.getElementById("reservation-edit-return-by").value = button.dataset.returnBy;
+      reservationEditForm.elements.status.value = "returned";
+      reservationEditForm.elements.note.value = "";
+      reservationEditDialog.showModal();
+    });
+  });
+  document.getElementById("close-reservation-edit").addEventListener("click", closeReservationEdit);
+  document.getElementById("cancel-reservation-edit").addEventListener("click", closeReservationEdit);
+  reservationEditDialog.addEventListener("click", event => {
+    if (event.target === reservationEditDialog) closeReservationEdit();
   });
 }
 

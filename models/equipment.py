@@ -3,7 +3,7 @@ from exceptions import OutOfStockError, ValidationError
 
 
 class Equipment:
-    def __init__(self, id, name, category, total, available=None, condition="Good", price=0, icon="📦", damaged=0):
+    def __init__(self, id, name, category, total, available=None, condition="Good", price=0, icon="📦", damaged=0, image=""):
         self._id = id
         self.name = name
         self.category = category
@@ -11,7 +11,8 @@ class Equipment:
         self._available = self._total if available is None else available
         self.condition = condition
         self.price = price
-        self.icon = icon
+        self.icon = icon  # Retained only to read older JSON records; no longer displayed.
+        self.image = image or ""
         self._damaged = damaged
 
     @property
@@ -84,9 +85,9 @@ class Equipment:
     def to_dict(self):
         return {"id": self._id, "name": self._name, "category": self.category,
                 "total": self._total, "available": self._available, "condition": self.condition, "price": self.price,
-                "icon": self.icon, "damaged": self._damaged}
+                "icon": self.icon, "image": self.image, "damaged": self._damaged}
 
     @classmethod
     def from_dict(cls, data):
         return cls(data["id"], data["name"], data["category"], data["total"], data["available"], data.get("condition", "Good"), data.get("price", 0),
-                   data.get("icon", "📦"), data.get("damaged", 0))
+                   data.get("icon", "📦"), data.get("damaged", 0), data.get("image", ""))

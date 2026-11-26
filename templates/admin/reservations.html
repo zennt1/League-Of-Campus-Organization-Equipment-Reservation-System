@@ -18,7 +18,7 @@
       {% set action = url_for('admin.change_status', reservation_id=r.id) %}
       <tr>
         <td>{{ r.student }}<small>{{ r.section }}</small></td>
-        <td><span class="item-icon">{{ r.item_icon }}</span>{{ r.item }} × {{ r.quantity }}</td>
+        <td class="reservation-item">{% if r.item_image %}<img class="equipment-mini-thumb" src="{{ url_for('static', filename='uploads/equipment/' ~ r.item_image) }}" alt="">{% else %}<span class="equipment-mini-placeholder">No photo</span>{% endif %}<span>{{ r.item }} × {{ r.quantity }}</span></td>
         <td>{{ r.borrow_date }}<small>{{ r.slot | pretty_time }}</small></td>
         <td>{{ pill(r.status, r.overdue) }}{% if r.fine %}<small>Late fee ₱{{ '%.0f' % r.fine }} ({{ r.late_days }} day{{ 's' if r.late_days != 1 }})</small>{% endif %}</td><td>{{ r.note }}</td>
         <td>
@@ -36,16 +36,11 @@
           </form>
         {% elif r.status == 'borrowed' %}
           <div class="actions">
-            <details class="edit-box">
-              <summary class="btn sm">Edit</summary>
-              <form method="post" action="{{ action }}" class="edit-form">
-                <input type="hidden" name="next" value="{{ request.full_path }}">
-                <select name="status" aria-label="Condition on return">
-                  <option value="returned">Returned</option><option value="damaged">Damaged</option><option value="lost">Lost</option></select>
-                <input name="note" placeholder="Note" aria-label="Note">
-                <button class="btn sm" data-confirm="Confirm the item was returned with the condition you chose? This cannot be undone.">Confirm return</button>
-              </form>
-            </details>
+            <button type="button" class="btn sm open-reservation-edit"
+              data-edit-url="{{ action }}" data-student="{{ r.student }}"
+              data-item="{{ r.item }}" data-item-image="{{ url_for('static', filename='uploads/equipment/' ~ r.item_image) if r.item_image else '' }}" data-quantity="{{ r.quantity }}"
+              data-borrow-date="{{ r.borrow_date }}" data-slot="{{ r.slot | pretty_time }}"
+              data-return-by="{{ r.return_by }}">Edit</button>
             <form method="post" action="{{ url_for('admin.mark_overdue', reservation_id=r.id) }}" class="actions">
               <input type="hidden" name="next" value="{{ request.full_path }}">
               <input name="note" placeholder="Overdue comment" aria-label="Overdue comment">
@@ -62,6 +57,37 @@
     </tbody>
   </table>
 </section>
+
+<dialog id="reservation-edit-dialog" class="reserve-dialog" aria-labelledby="reservation-edit-title">
+  <form id="reservation-edit-form" method="post">
+    <input type="hidden" name="next" value="{{ request.full_path }}">
+    <div class="dialog-head">
+      <div><h2 id="reservation-edit-title">Update borrowed item</h2><p id="reservation-edit-summary" class="muted">Review the reservation before recording its return.</p></div>
+      <button type="button" class="dialog-close" id="close-reservation-edit" aria-label="Close">×</button>
+    </div>
+    <div class="checkout-equipment-photo"><img id="reservation-edit-photo" alt="Equipment photograph" hidden><div id="reservation-edit-photo-placeholder" class="equipment-placeholder">No photo available</div></div>
+    <div class="dialog-fields">
+      <label>Student<input id="reservation-edit-student" type="text" readonly></label>
+      <label>Equipment<input id="reservation-edit-item" type="text" readonly></label>
+      <label>Quantity<input id="reservation-edit-quantity" type="text" readonly></label>
+      <label>Pick-up date<input id="reservation-edit-pickup" type="text" readonly></label>
+      <label>Pick-up time<input id="reservation-edit-slot" type="text" readonly></label>
+      <label>Return-by date<input id="reservation-edit-return-by" type="text" readonly></label>
+      <label>Return condition<select name="status" required>
+        <option value="returned">Returned — Good</option>
+        <option value="damaged">Damaged</option>
+        <option value="lost">Lost</option>
+      </select></label>
+      <label>Return note<input name="note" maxlength="500" placeholder="Optional note"></label>
+    </div>
+    <p class="muted dialog-note">Confirming records the item's return condition and updates inventory. This action cannot be undone.</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn ghost" id="cancel-reservation-edit">Cancel</button>
+      <button type="submit" class="btn" data-confirm="Confirm the item's return condition? This action cannot be undone.">Confirm return</button>
+    </div>
+  </form>
+</dialog>
+
 {% if waitlists is not none and (current == 'waitlist' or current is none) %}
 <section class="card table-wrap"><h2>Waitlists</h2><table><thead><tr><th>Student</th><th>Equipment</th><th>Joined</th><th>Status</th><th>Queue position</th><th>Comment / action</th></tr></thead><tbody>{% for w in waitlists %}<tr><td>{{ w.student }}<small>{{ w.student_id }} · {{ w.section }}</small></td><td>{{ w.item }}</td><td>{{ w.created_at }}</td><td>{{ w.status|replace('_',' ')|title }}</td><td>{{ loop.index }}</td><td><form method="post" action="{{ url_for('admin.update_waitlist', waitlist_id=w.id) }}" class="actions"><select name="status"><option value="waiting" {{ 'selected' if w.status=='waiting' }}>Waiting</option><option value="approved" {{ 'selected' if w.status=='approved' }}>Approved</option><option value="rejected" {{ 'selected' if w.status=='rejected' }}>Rejected</option></select><input name="comment" value="{{ w.comment or '' }}" placeholder="Admin comment"><button class="btn sm">Save</button></form></td></tr>{% else %}<tr><td colspan="6" class="empty">No waitlist requests.</td></tr>{% endfor %}</tbody></table></section>{% endif %}
 {% endif %}

@@ -17,11 +17,11 @@
   <ol class="steps"><li>Pending</li><li>Approved</li><li>Borrowed</li><li>Returned</li></ol></section>
 <div class="cols">
   <section class="card"><h2>Recent reservations <a href="{{ url_for('student.borrowed') }}">View all in Borrowed Equipment</a></h2>
-    {% for r in recent %}<div class="row"><div><b>{{ r.item_icon }} {{ r.item }}</b><small>Date borrowed: {{ r.borrow_date }} · Return date: {{ r.return_by }}</small></div>{{ pill(r.status, r.overdue) }}</div>
+    {% for r in recent %}<div class="row reservation-item">{% if r.item_image %}<img class="equipment-mini-thumb" src="{{ url_for('static', filename='uploads/equipment/' ~ r.item_image) }}" alt="">{% else %}<span class="equipment-mini-placeholder">No photo</span>{% endif %}<div><b>{{ r.item }}</b><small>Date borrowed: {{ r.borrow_date }} · Return date: {{ r.return_by }}</small></div>{{ pill(r.status, r.overdue) }}</div>
     {% else %}<p class="empty">No reservations yet. Browse equipment to make your first one.</p>{% endfor %}</section>
   <div class="stack">
     <section class="card"><h2>Due soon</h2>
-      {% for r in due %}<div class="row"><div><b>{{ r.item_icon }} {{ r.item }}</b><small>Return by {{ r.return_by }}</small></div></div>
+      {% for r in due %}<div class="row reservation-item">{% if r.item_image %}<img class="equipment-mini-thumb" src="{{ url_for('static', filename='uploads/equipment/' ~ r.item_image) }}" alt="">{% else %}<span class="equipment-mini-placeholder">No photo</span>{% endif %}<div><b>{{ r.item }}</b><small>Return by {{ r.return_by }}</small></div></div>
       {% else %}<p class="empty">Nothing due.</p>{% endfor %}</section>
     <section class="card"><h2>Borrowing limit</h2><div class="pad">
       <b>Active reservations: {{ s.used }} of {{ s.limit }}</b>

@@ -1,40 +1,68 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="head"><div><h1>Equipment</h1><p class="muted">Edit anything in the table, then press Save all. Nothing changes until you confirm.</p></div>
-  <span class="actions"><a class="btn ghost" href="{{ url_for('admin.equipment') }}">Cancel changes</a>
-    <button class="btn" form="bulk" data-confirm="Save all changes to the equipment list?">Save all</button></span></div>
+<div class="head"><div><h1>Equipment</h1><p class="muted">Manage equipment details, stock, condition, and price.</p></div>
+  <span class="actions"><a class="btn ghost" href="{{ url_for('admin.equipment') }}">Refresh</a></span></div>
 
 <section class="card"><h2>Add item</h2>
-  <form method="post" action="{{ url_for('admin.add_equipment') }}" class="inline pad">
-    <select name="icon" aria-label="Icon">{% for i in icons %}<option>{{ i }}</option>{% endfor %}</select>
+  <form method="post" action="{{ url_for('admin.add_equipment') }}" class="inline pad" enctype="multipart/form-data">
     <input name="name" placeholder="Item name" required><input name="category" placeholder="Category" required>
     <input name="total" type="number" min="0" placeholder="Quantity" required>
     <input name="price" type="number" min="0" step="0.01" placeholder="Price (₱)" aria-label="Price">
     <select name="condition" aria-label="Condition">{% for c in conditions %}<option>{{ c }}</option>{% endfor %}</select>
+    <label class="upload-field">Equipment photo<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label>
     <button class="btn">Add item</button>
   </form></section>
 
-<form id="bulk" method="post" action="{{ url_for('admin.save_all_equipment') }}"></form>
 <section class="card table-wrap">
   <table>
-    <thead><tr><th>Item</th><th>Category</th><th>Total</th><th>On shelf</th><th>Damaged</th><th>Price (₱)</th><th>Condition</th><th></th></tr></thead>
+    <thead><tr><th>Photo</th><th>Item</th><th>Category</th><th>Total</th><th>On shelf</th><th>Damaged</th><th>Price (₱)</th><th>Condition</th><th>Actions</th></tr></thead>
     <tbody>
     {% for e in items %}
       <tr>
-        <td class="namecell"><select name="icon_{{ e.id }}" form="bulk" aria-label="Icon">{% for i in icons %}<option {{ 'selected' if i == e.icon }}>{{ i }}</option>{% endfor %}</select>
-          <input name="name_{{ e.id }}" value="{{ e.name }}" form="bulk" aria-label="Name"></td>
-        <td><input name="category_{{ e.id }}" value="{{ e.category }}" form="bulk" aria-label="Category"></td>
-        <td><input name="total_{{ e.id }}" type="number" min="0" value="{{ e.total }}" form="bulk" class="narrow" aria-label="Total"></td>
+        <td>{% if e.image %}<img class="equipment-thumb" src="{{ url_for('static', filename='uploads/equipment/' ~ e.image) }}" alt="{{ e.name }} photo">{% else %}<div class="equipment-placeholder">No photo</div>{% endif %}</td>
+        <td class="namecell"><b>{{ e.name }}</b></td>
+        <td>{{ e.category }}</td>
+        <td>{{ e.total }}</td>
         <td>{{ e.available }}</td>
         <td>{{ e.damaged }}{% if e.damaged %}<form method="post" action="{{ url_for('admin.repair_equipment', equipment_id=e.id) }}"><button class="btn sm ghost" data-confirm="Set the damaged units of {{ e.name }} back to Good?">Set back to Good</button></form>{% endif %}</td>
-        <td><input name="price_{{ e.id }}" type="number" min="0" step="0.01" value="{{ e.price }}" form="bulk" class="narrow" aria-label="Price"></td>
-        <td><select name="condition_{{ e.id }}" form="bulk" aria-label="Condition">{% for c in conditions %}<option {{ 'selected' if c == e.condition }}>{{ c }}</option>{% endfor %}</select></td>
-        <td><form method="post" action="{{ url_for('admin.delete_equipment', equipment_id=e.id) }}"><button class="btn sm ghost" data-confirm="Delete {{ e.name }}?">Delete</button></form></td>
+        <td>{{ '%.2f'|format(e.price) }}</td>
+        <td>{{ e.condition }}</td>
+        <td><div class="actions">
+          <button type="button" class="btn sm open-equipment-edit"
+            data-edit-url="{{ url_for('admin.update_equipment', equipment_id=e.id) }}"
+            data-image="{{ url_for('static', filename='uploads/equipment/' ~ e.image) if e.image else '' }}" data-remove-image-url="{{ url_for('admin.remove_equipment_image', equipment_id=e.id) }}" data-name="{{ e.name }}" data-category="{{ e.category }}"
+            data-total="{{ e.total }}" data-price="{{ e.price }}" data-condition="{{ e.condition }}">Edit</button>
+          <form method="post" action="{{ url_for('admin.delete_equipment', equipment_id=e.id) }}"><button class="btn sm ghost" data-confirm="Delete {{ e.name }}?">Delete</button></form>
+        </div></td>
       </tr>
     {% else %}
-      <tr><td colspan="8" class="empty">No equipment yet. Add your first item above.</td></tr>
+      <tr><td colspan="9" class="empty">No equipment yet. Add your first item above.</td></tr>
     {% endfor %}
     </tbody>
   </table>
 </section>
+
+<dialog id="equipment-edit-dialog" class="reserve-dialog" aria-labelledby="equipment-edit-title">
+  <form id="equipment-edit-form" method="post" enctype="multipart/form-data">
+    <div class="dialog-head">
+      <div><h2 id="equipment-edit-title">Edit equipment</h2><p id="equipment-edit-summary" class="muted">Update the selected equipment details.</p></div>
+      <button type="button" class="dialog-close" id="close-equipment-edit" aria-label="Close">×</button>
+    </div>
+    <div class="equipment-photo-editor">
+      <img id="equipment-edit-photo" class="equipment-preview" alt="Current equipment photograph" hidden>
+      <div id="equipment-edit-photo-placeholder" class="equipment-placeholder">No photo uploaded</div>
+      <label class="upload-field">Upload or replace photograph<input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label>
+      <button type="submit" class="btn sm ghost" formaction="" id="remove-equipment-photo" formmethod="post" formnovalidate hidden>Remove photograph</button>
+    </div>
+    <div class="dialog-fields">
+      <label>Item name<input name="name" required maxlength="100"></label>
+      <label>Category<input name="category" required maxlength="80"></label>
+      <label>Total quantity<input name="total" type="number" min="0" required></label>
+      <label>Price (₱)<input name="price" type="number" min="0" step="0.01"></label>
+      <label>Condition<select name="condition" required>{% for c in conditions %}<option>{{ c }}</option>{% endfor %}</select></label>
+    </div>
+    <p class="muted dialog-note">Changes are saved only after you confirm. Existing reservations are not edited here. Images must be PNG, JPG, or WEBP and no larger than 5 MB.</p>
+    <div class="dialog-actions"><button type="button" class="btn ghost" id="cancel-equipment-edit">Cancel</button><button type="submit" class="btn">Save changes</button></div>
+  </form>
+</dialog>
 {% endblock %}

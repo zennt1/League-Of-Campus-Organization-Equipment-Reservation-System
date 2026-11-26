@@ -41,13 +41,13 @@
     "slot": "10:00",
     "borrow_date": "2026-11-24",
     "return_by": "2026-11-24",
-    "status": "borrowed",
+    "status": "returned",
     "note": "",
     "extended": false,
     "created_at": "2026-11-21",
     "marked_overdue": false,
     "checked_out_at": "2026-11-21 21:36",
-    "returned_at": "",
-    "late_fine": 0
+    "returned_at": "2026-11-26 10:48",
+    "late_fine": 20
   }
 ]

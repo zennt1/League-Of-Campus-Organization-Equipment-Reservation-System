@@ -5,7 +5,7 @@
 <section class="card"><h2>My waitlists</h2>{% for w in waitlist %}<div class="row"><div><b>{{ w.item }}</b><small>{{ w.comment or "No admin comment." }}</small></div><span class="pill {{ 'approved' if w.status == 'approved' else ('rejected' if w.status == 'rejected' else 'pending') }}">{{ w.status|replace('_',' ')|title }}</span></div>{% else %}<p class="empty">You have no waitlist entries.</p>{% endfor %}</section>
 {% set out = rows | selectattr("status", "equalto", "borrowed") | list %}
 <section class="card"><h2>Currently borrowed</h2>
-  {% for r in out %}<div class="row"><div><b>{{ r.item_icon }} {{ r.item }} × {{ r.quantity }}</b><small>Return by {{ r.return_by }}</small></div>{{ pill(r.status, r.overdue) }}</div>
+  {% for r in out %}<div class="row reservation-item">{% if r.item_image %}<img class="equipment-mini-thumb" src="{{ url_for('static', filename='uploads/equipment/' ~ r.item_image) }}" alt="">{% else %}<span class="equipment-mini-placeholder">No photo</span>{% endif %}<div><b>{{ r.item }} × {{ r.quantity }}</b><small>Return by {{ r.return_by }}</small></div>{{ pill(r.status, r.overdue) }}</div>
   {% else %}<p class="empty">You aren't holding any equipment right now.</p>{% endfor %}</section>
 <section class="card table-wrap"><h2>All reservations</h2>
   <table>
@@ -13,7 +13,7 @@
     <tbody>
     {% for r in rows %}
       <tr>
-        <td><span class="item-icon">{{ r.item_icon }}</span><b>{{ r.item }}</b></td><td>{{ r.quantity }}</td><td>{{ r.slot | pretty_time }}</td>
+        <td class="reservation-item">{% if r.item_image %}<img class="equipment-mini-thumb" src="{{ url_for('static', filename='uploads/equipment/' ~ r.item_image) }}" alt="">{% else %}<span class="equipment-mini-placeholder">No photo</span>{% endif %}<b>{{ r.item }}</b></td><td>{{ r.quantity }}</td><td>{{ r.slot | pretty_time }}</td>
         <td>{{ r.borrow_date }}</td><td>{{ r.return_by }}</td>
         <td>{{ pill(r.status, r.overdue) }}{% if r.fine %}<small>Late fee ₱{{ '%.0f' % r.fine }}</small>{% endif %}</td><td>{{ r.note | sentence }}</td>
         <td class="actions">
