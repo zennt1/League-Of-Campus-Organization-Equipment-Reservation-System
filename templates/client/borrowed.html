@@ -7,22 +7,25 @@
 <section class="card"><h2>Currently borrowed</h2>
   {% for r in out %}<div class="row reservation-item">{% if r.item_image %}<img class="equipment-mini-thumb" src="{{ url_for('static', filename='uploads/equipment/' ~ r.item_image) }}" alt="">{% else %}<span class="equipment-mini-placeholder">No photo</span>{% endif %}<div><b>{{ r.item }} × {{ r.quantity }}</b><small>Return by {{ r.return_by }}</small></div>{{ pill(r.status, r.overdue) }}</div>
   {% else %}<p class="empty">You aren't holding any equipment right now.</p>{% endfor %}</section>
-<section class="card table-wrap"><h2>All reservations</h2>
-  <table>
+<section class="card table-wrap student-reservation-table-wrap"><h2>All reservations</h2>
+  <table class="student-reservation-table">
+    <colgroup><col class="col-item"><col class="col-qty"><col class="col-slot"><col class="col-date"><col class="col-return"><col class="col-status"><col class="col-note"><col class="col-actions"></colgroup>
     <thead><tr><th>Item</th><th>Qty</th><th>Slot</th><th>Date borrowed</th><th>Return by</th><th>Status</th><th>Staff note</th><th></th></tr></thead>
     <tbody>
     {% for r in rows %}
       <tr>
-        <td class="reservation-item">{% if r.item_image %}<img class="equipment-mini-thumb" src="{{ url_for('static', filename='uploads/equipment/' ~ r.item_image) }}" alt="">{% else %}<span class="equipment-mini-placeholder">No photo</span>{% endif %}<b>{{ r.item }}</b></td><td>{{ r.quantity }}</td><td>{{ r.slot | pretty_time }}</td>
+        <td class="reservation-item"><span class="reservation-item-content">{% if r.item_image %}<img class="equipment-mini-thumb" src="{{ url_for('static', filename='uploads/equipment/' ~ r.item_image) }}" alt="">{% else %}<span class="equipment-mini-placeholder">No photo</span>{% endif %}<b>{{ r.item }}</b></span></td><td>{{ r.quantity }}</td><td>{{ r.slot | pretty_time }}</td>
         <td>{{ r.borrow_date }}</td><td>{{ r.return_by }}</td>
         <td>{{ pill(r.status, r.overdue) }}{% if r.fine %}<small>Late fee ₱{{ '%.0f' % r.fine }}</small>{% endif %}</td><td>{{ r.note | sentence }}</td>
-        <td class="actions">
+        <td class="reservation-row-actions-cell">
+          <div class="actions">
           {% if r.status in ('pending', 'approved') %}
           <form method="post" action="{{ url_for('student.cancel', reservation_id=r.id) }}"><button class="btn sm ghost">Cancel</button></form>
           {% endif %}
           {% if r.status in ('approved', 'borrowed') and not r.extended and not r.overdue %}
           <form method="post" action="{{ url_for('student.extend', reservation_id=r.id) }}"><button class="btn sm">Extend +1 day</button></form>
           {% endif %}
+          </div>
         </td>
       </tr>
     {% else %}

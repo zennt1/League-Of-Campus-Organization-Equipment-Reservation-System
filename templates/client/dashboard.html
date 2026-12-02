@@ -1,32 +1,28 @@
-{% extends "base.html" %}{% from "_macros.html" import pill %}
-{% from "_live.html" import live_panel %}
+{% extends "base.html" %}{% from "_macros.html" import pill %}{% from "_live.html" import calendar_panel %}
 {% block content %}
-<div class="head"><div><h1>Welcome back, {{ me.name }}!</h1><p class="muted">You are currently a <strong>{{ tier.name }}</strong>. Here is your LCO borrowing activity and reliability progress.</p></div>
-<a class="btn" href="{{ url_for('student.items') }}">Browse equipment</a></div>
-
-
-{{ live_panel(url_for('student.live'), [('pending', 'Pending'), ('approved', 'Approved'), ('borrowed', 'Borrowed'), ('overdue', 'Overdue')]) }}
-{% set alerts = waitlist | selectattr('status', 'equalto', 'notified') | list %}
-{% if alerts %}<aside class="notice waitlist-notice"><span class="notice-icon">✓</span><div><h3>Equipment is available!</h3>
-  {% for w in alerts %}<p><b>{{ w.item }}</b> is back in stock. Visit Equipment to reserve it while supplies last.</p>{% endfor %}</div></aside>{% endif %}
-{% set active_waitlist = waitlist | rejectattr('status', 'equalto', 'fulfilled') | list %}
-{% if active_waitlist %}<section class="card"><h2>Your waitlist</h2>
-  {% for w in active_waitlist %}<div class="row"><div><b>{{ w.item }}</b><small>{{ w.comment or '' }}</small></div><span class="pill {{ 'approved' if w.status in ('approved','notified') else 'pending' }}">{{ w.status|replace('_',' ')|title }}</span></div>{% endfor %}
-</section>{% endif %}
-<section class="card"><h2>How a reservation moves</h2>
-  <ol class="steps"><li>Pending</li><li>Approved</li><li>Borrowed</li><li>Returned</li></ol></section>
-<div class="cols">
-  <section class="card"><h2>Recent reservations <a href="{{ url_for('student.borrowed') }}">View all in Borrowed Equipment</a></h2>
-    {% for r in recent %}<div class="row reservation-item">{% if r.item_image %}<img class="equipment-mini-thumb" src="{{ url_for('static', filename='uploads/equipment/' ~ r.item_image) }}" alt="">{% else %}<span class="equipment-mini-placeholder">No photo</span>{% endif %}<div><b>{{ r.item }}</b><small>Date borrowed: {{ r.borrow_date }} · Return date: {{ r.return_by }}</small></div>{{ pill(r.status, r.overdue) }}</div>
-    {% else %}<p class="empty">No reservations yet. Browse equipment to make your first one.</p>{% endfor %}</section>
-  <div class="stack">
-    <section class="card"><h2>Due soon</h2>
-      {% for r in due %}<div class="row reservation-item">{% if r.item_image %}<img class="equipment-mini-thumb" src="{{ url_for('static', filename='uploads/equipment/' ~ r.item_image) }}" alt="">{% else %}<span class="equipment-mini-placeholder">No photo</span>{% endif %}<div><b>{{ r.item }}</b><small>Return by {{ r.return_by }}</small></div></div>
-      {% else %}<p class="empty">Nothing due.</p>{% endfor %}</section>
-    <section class="card"><h2>Borrowing limit</h2><div class="pad">
-      <b>Active reservations: {{ s.used }} of {{ s.limit }}</b>
-      <div class="meter"><i style="width:{{ s.used / s.limit * 100 }}%"></i></div>
-      <ul class="muted"><li>Return items within your tier's borrowing period.</li><li>Late returns cost ₱10 per day, paid at the LCO office.</li></ul></div></section>
+<div class="head"><div><h1>Welcome back, {{ me.name }}!</h1><p class="muted">Your reservation activity, important updates, and upcoming schedule.</p></div><a class="btn" href="{{ url_for('student.items') }}">Browse equipment</a></div>
+<div class="dashboard-layout student-dashboard">
+  <div class="dashboard-main">
+    {% set alerts = waitlist | selectattr('status', 'equalto', 'notified') | list %}
+    {% if alerts %}<aside class="notice waitlist-notice"><span class="notice-icon">✓</span><div><h3>Equipment is available!</h3>{% for w in alerts %}<p><b>{{ w.item }}</b> is back in stock. Visit Equipment to reserve it while supplies last.</p>{% endfor %}</div></aside>{% endif %}
+    <section class="card"><div class="section-heading"><div><h2>Recent reservation activity</h2><p class="muted">Updates from your latest reservations</p></div><a href="{{ url_for('student.borrowed') }}">View all</a></div>
+      <div class="scroll-region activity-scroll" aria-label="Recent reservation activity">
+      {% for r in recent %}<div class="activity-row reservation-item">
+        {% if r.item_image %}<img class="equipment-mini-thumb" src="{{ url_for('static', filename='uploads/equipment/' ~ r.item_image) }}" alt="{{ r.item }} photo">{% else %}<span class="equipment-mini-placeholder">No photo</span>{% endif %}
+        <div class="activity-copy"><b>{{ r.item }} × {{ r.quantity }}</b><small>Pickup: {{ r.borrow_date }} · Return: {{ r.return_by }}</small>{% if r.note %}<small>{{ r.note }}</small>{% endif %}</div>{{ pill(r.status, r.overdue) }}
+      </div>{% else %}<p class="empty">No reservation activity yet. Browse equipment to make your first reservation.</p>{% endfor %}
+      </div>
+    </section>
+    {% set active_waitlist = waitlist | rejectattr('status', 'equalto', 'fulfilled') | list %}
+    {% if active_waitlist %}<section class="card"><h2>Waitlist updates</h2><div class="scroll-region compact-list-scroll">{% for w in active_waitlist %}<div class="row"><div><b>{{ w.item }}</b><small>{{ w.comment or 'You are on the equipment waitlist.' }}</small></div><span class="pill {{ 'approved' if w.status in ('approved','notified') else 'pending' }}">{{ w.status|replace('_',' ')|title }}</span></div>{% endfor %}</div></section>{% endif %}
+    <section class="card"><div class="section-heading"><div><h2>Your borrowing progress</h2><p class="muted">{{ tier.name }} reliability tier</p></div><a href="{{ url_for('student.profile') }}">View profile</a></div>
+      <div class="progress-summary"><b>{{ s.used }} of {{ s.limit }} active reservations</b><div class="meter"><i style="width:{{ (s.used / s.limit * 100) if s.limit else 0 }}%"></i></div></div>
+      <p class="muted">Return equipment by its due date to maintain your reliability streak. Late returns cost ₱10 per day, paid at the LCO office.</p>
+    </section>
   </div>
+  <aside class="dashboard-side">{{ calendar_panel(url_for('student.live'), 'Your calendar') }}
+    <section class="card"><h2>Reservation steps</h2><ol class="steps"><li>Pending</li><li>Approved</li><li>Borrowed</li><li>Returned</li></ol></section>
+    <section class="card"><h2>Due soon</h2><div class="scroll-region compact-list-scroll">{% for r in due %}<div class="row"><div><b>{{ r.item }}</b><small>Return by {{ r.return_by }}</small></div>{{ pill(r.status, r.overdue) }}</div>{% else %}<p class="empty">Nothing due soon.</p>{% endfor %}</div></section>
+  </aside>
 </div>
 {% endblock %}

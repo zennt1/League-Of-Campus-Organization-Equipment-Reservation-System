@@ -59,4 +59,9 @@
     <div class="row"><span class="muted">Overdue</span><b>{{ s.overdue }}</b></div>
     <p class="empty">Late returns are noted on your record.</p></section>
 </div>
+<section class="card pad" style="max-width:620px">
+  <h2 style="padding:0 0 12px;border:0">Change Password</h2>
+  <p class="muted">Update the password you use to sign in to your student account.</p>
+  <a class="btn" href="{{ url_for('auth.change_password') }}">Change password</a>
+</section>
 {% endblock %}

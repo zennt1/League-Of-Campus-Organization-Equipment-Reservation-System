@@ -19,7 +19,7 @@ def _home_for(role):
     return {
         "student": "student.dashboard",
         "admin": "admin.dashboard",
-        "superadmin": "admin.admins",
+        "superadmin": "admin.superadmin_dashboard",
     }.get(role, "auth.login")
 
 
@@ -111,6 +111,29 @@ def forgot():
             flash(str(error), "error")
     keys = (key, ip_key) if student_id else (ip_key,)
     return render_template("forgot.html", form=request.form, questions=SECURITY_QUESTIONS, **_lock(*keys))
+
+
+@bp.route("/change-password", methods=["GET", "POST"])
+def change_password():
+    """Change the password for the currently signed-in student or staff account."""
+    uid, role = session.get("uid"), session.get("role")
+    if not uid or role not in ("student", "admin", "superadmin"):
+        return redirect(url_for("auth.login"))
+
+    if request.method == "POST":
+        try:
+            service().change_password(
+                uid,
+                request.form.get("current_password", ""),
+                request.form.get("new_password", ""),
+                request.form.get("confirm_password", ""),
+            )
+            flash("Your password has been changed successfully.", "ok")
+            return redirect(url_for(_home_for(role)))
+        except LCOError as error:
+            flash(str(error), "error")
+
+    return render_template("change_password.html", form=request.form)
 
 
 @bp.route("/logout", methods=["POST"])

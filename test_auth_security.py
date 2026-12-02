@@ -43,7 +43,7 @@ class AuthSecurity(unittest.TestCase):
         self.c.post("/logout")
         self.assertEqual(self.login("admin@lco.edu", "admin123").headers["Location"], "/admin/dashboard")
         self.c.post("/logout")
-        self.assertEqual(self.login("root@lco.edu", "root123").headers["Location"], "/admin/admins")
+        self.assertEqual(self.login("root@lco.edu", "root123").headers["Location"], "/admin/superadmin/dashboard")
 
     def test_wrong_role_is_not_selected_by_login_url(self):
         # The old staff URL is only a compatibility redirect, not a second login flow.
@@ -51,13 +51,51 @@ class AuthSecurity(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.headers["Location"], "/login")
 
-    def test_shared_session_cookie_and_role_aware_home(self):
-        response = self.login("admin@lco.edu", "admin123")
+    def test_tab_scoped_session_cookie_and_role_aware_home(self):
+        tab_id = "d" * 32
+        response = self.c.post(
+            f"/login?tab_id={tab_id}",
+            data={"email": "admin@lco.edu", "password": "admin123"},
+        )
         cookie_headers = response.headers.getlist("Set-Cookie")
-        self.assertTrue(any(header.startswith("session=") for header in cookie_headers))
-        self.assertFalse(any("lco_admin_session" in header or "lco_student_session" in header
-                             for header in cookie_headers))
-        self.assertEqual(self.c.get("/").headers["Location"], "/admin/dashboard")
+        self.assertTrue(any(header.startswith(f"lco_tab_{tab_id}=") for header in cookie_headers))
+        self.assertFalse(any(header.startswith("session=") for header in cookie_headers))
+        self.assertEqual(
+            self.c.get(f"/?tab_id={tab_id}").headers["Location"],
+            f"/admin/dashboard?tab_id={tab_id}",
+        )
+
+    def test_multiple_browser_tabs_keep_independent_role_sessions(self):
+        # Each tab has its own opaque identifier and therefore its own signed Flask cookie.
+        student_tab = "a" * 32
+        admin_tab = "b" * 32
+        superadmin_tab = "c" * 32
+
+        student_login = f"/login?tab_id={student_tab}"
+        admin_login = f"/login?tab_id={admin_tab}"
+        superadmin_login = f"/login?tab_id={superadmin_tab}"
+
+        self.c.get(student_login)
+        self.c.post(student_login, data={"email": "2024-0001", "password": "student123"})
+        self.c.get(admin_login)
+        self.c.post(admin_login, data={"email": "admin@lco.edu", "password": "admin123"})
+        self.c.get(superadmin_login)
+        self.c.post(superadmin_login, data={"email": "root@lco.edu", "password": "root123"})
+
+        # All three accounts remain authenticated in the same browser cookie jar.
+        self.assertEqual(self.c.get(f"/dashboard?tab_id={student_tab}").status_code, 200)
+        self.assertEqual(self.c.get(f"/admin/dashboard?tab_id={admin_tab}").status_code, 200)
+        self.assertEqual(
+            self.c.get(f"/admin/superadmin/dashboard?tab_id={superadmin_tab}").status_code, 200
+        )
+
+        # Logging out of one tab must not clear the other tabs' sessions.
+        self.c.post(f"/logout?tab_id={admin_tab}")
+        self.assertEqual(self.c.get(f"/dashboard?tab_id={student_tab}").status_code, 200)
+        self.assertEqual(
+            self.c.get(f"/admin/superadmin/dashboard?tab_id={superadmin_tab}").status_code, 200
+        )
+        self.assertEqual(self.c.get(f"/admin/dashboard?tab_id={admin_tab}").status_code, 302)
 
     def test_login_page_has_no_math_captcha_or_staff_login(self):
         html = self.c.get("/login").get_data(as_text=True)
@@ -106,6 +144,48 @@ class AuthSecurity(unittest.TestCase):
         }
         self.assertEqual(self.c.post("/forgot-password", data=form).status_code, 302)
         self.assertEqual(self.login("2024-0001", "NewPass123").status_code, 302)
+
+    def test_change_password_for_student_requires_current_password_and_updates_hash(self):
+        self.login("2024-0001", "student123")
+        bad = self.c.post("/change-password", data={
+            "current_password": "wrong", "new_password": "NewPass123", "confirm_password": "NewPass123",
+        })
+        self.assertEqual(bad.status_code, 200)
+        self.assertIn("current password is not correct", bad.get_data(as_text=True))
+        good = self.c.post("/change-password", data={
+            "current_password": "student123", "new_password": "NewPass123", "confirm_password": "NewPass123",
+        })
+        self.assertEqual(good.status_code, 302)
+        self.assertEqual(good.headers["Location"], "/dashboard")
+        self.c.post("/logout")
+        self.assertEqual(self.login("2024-0001", "NewPass123").status_code, 302)
+
+    def test_change_password_supports_admin_and_superadmin(self):
+        for login_id, old_password, new_password, expected_home in (
+            ("admin@lco.edu", "admin123", "AdminNew123", "/admin/dashboard"),
+            ("root@lco.edu", "root123", "RootNew123", "/admin/superadmin/dashboard"),
+        ):
+            self.login(login_id, old_password)
+            response = self.c.post("/change-password", data={
+                "current_password": old_password, "new_password": new_password, "confirm_password": new_password,
+            })
+            self.assertEqual(response.status_code, 302)
+            self.assertEqual(response.headers["Location"], expected_home)
+            self.c.post("/logout")
+            self.assertEqual(self.login(login_id, new_password).status_code, 302)
+            self.c.post("/logout")
+
+    def test_change_password_rejects_weak_mismatched_and_same_password(self):
+        self.login("2024-0001", "student123")
+        for new_password, confirm in (("weak", "weak"), ("StrongPass123", "Different123"), ("student123", "student123")):
+            response = self.c.post("/change-password", data={
+                "current_password": "student123", "new_password": new_password, "confirm_password": confirm,
+            })
+            self.assertEqual(response.status_code, 200)
+
+    def test_change_password_requires_authenticated_session(self):
+        self.assertEqual(self.c.get("/change-password").status_code, 302)
+        self.assertEqual(self.c.post("/change-password").status_code, 302)
 
     def test_role_protection_and_shared_logout(self):
         self.login("2024-0001", "student123")

@@ -31,7 +31,7 @@
   {
     "user_id": 2,
     "equipment_id": 3,
-    "status": "rejected",
+    "status": "approved",
     "priority": 0,
     "comment": "",
     "created_at": "2026-11-21T21:30:13",
@@ -41,13 +41,101 @@
   {
     "user_id": 5,
     "equipment_id": 1,
-    "status": "offered",
+    "status": "approved",
     "priority": 0,
     "comment": "",
     "created_at": "2026-11-22T18:19:34",
     "notified_at": "2026-11-26T10:32:40",
     "id": 5,
     "offered_at": "2026-11-26T10:32:40",
-    "offer_expires_at": "2026-11-27T10:32:40"
+    "offer_expires_at": "2026-11-27T10:32:40",
+    "expired_at": "2026-12-02T07:41:20"
+  },
+  {
+    "user_id": 6,
+    "equipment_id": 4,
+    "status": "offered",
+    "priority": 0,
+    "comment": "",
+    "created_at": "2026-11-26T15:11:53",
+    "notified_at": "2026-12-02T21:47:20",
+    "offered_at": "2026-12-02T21:47:20",
+    "offer_expires_at": "2026-12-03T21:47:20",
+    "id": 6
+  },
+  {
+    "user_id": 5,
+    "equipment_id": 5,
+    "status": "expired",
+    "priority": 0,
+    "comment": "",
+    "created_at": "2026-12-02T07:41:31",
+    "notified_at": "2026-12-02T07:48:35",
+    "offered_at": "2026-12-02T07:48:35",
+    "offer_expires_at": "2026-12-03T07:48:35",
+    "id": 7,
+    "expired_at": "2026-12-02T08:26:41",
+    "expiration_reason": "student_ineligible"
+  },
+  {
+    "user_id": 5,
+    "equipment_id": 4,
+    "status": "approved",
+    "priority": 0,
+    "comment": "",
+    "created_at": "2026-12-02T08:20:25",
+    "notified_at": "",
+    "offered_at": "",
+    "offer_expires_at": "",
+    "id": 8
+  },
+  {
+    "user_id": 5,
+    "equipment_id": 1,
+    "status": "fulfilled",
+    "priority": 0,
+    "comment": "",
+    "created_at": "2026-12-02T08:20:32",
+    "notified_at": "2026-12-02T08:52:43",
+    "offered_at": "2026-12-02T08:52:43",
+    "offer_expires_at": "2026-12-03T08:52:43",
+    "id": 9,
+    "fulfilled_at": "2026-12-02T08:55:32"
+  },
+  {
+    "user_id": 5,
+    "equipment_id": 2,
+    "status": "offered",
+    "priority": 0,
+    "comment": "",
+    "created_at": "2026-12-02T08:22:06",
+    "notified_at": "2026-12-02T08:52:49",
+    "offered_at": "2026-12-02T08:52:49",
+    "offer_expires_at": "2026-12-03T08:52:49",
+    "id": 10
+  },
+  {
+    "user_id": 5,
+    "equipment_id": 4,
+    "status": "approved",
+    "priority": 0,
+    "comment": "",
+    "created_at": "2026-12-02T11:23:13",
+    "notified_at": "",
+    "offered_at": "",
+    "offer_expires_at": "",
+    "id": 11
+  },
+  {
+    "user_id": 5,
+    "equipment_id": 1,
+    "status": "offered",
+    "priority": 0,
+    "comment": "",
+    "created_at": "2026-12-02T22:34:49",
+    "notified_at": "2026-12-02T22:35:53",
+    "offered_at": "2026-12-02T22:35:53",
+    "offer_expires_at": "2026-12-03T22:35:53",
+    "id": 12
   }
 ]

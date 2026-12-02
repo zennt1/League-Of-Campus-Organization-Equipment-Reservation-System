@@ -1,27 +1,35 @@
-{% extends "base.html" %}{% from "_live.html" import live_panel %}
+{% extends "base.html" %}{% from "_live.html" import calendar_panel %}
 {% block content %}
-<div class="head"><div><h1>Dashboard</h1><p class="muted">Pending requests, items out and overdue items at a glance.</p></div></div>
-{{ live_panel(url_for('admin.live'), [('pending', 'Pending requests'), ('borrowed', 'Items currently out'), ('overdue', 'Overdue'), ('in_stock', 'In stock')]) }}
-<div class="cols">
-  <div class="stack">
-    <section class="card"><h2>Pending requests <a href="{{ url_for('admin.reservations', status='pending') }}">View all requests</a></h2>
-      <table><thead><tr><th>Student</th><th>Item</th></tr></thead><tbody>
-      {% for r in s.pending[:5] %}<tr><td>{{ r.student }}</td><td>{{ r.item }}</td></tr>
-      {% else %}<tr><td colspan="2" class="empty">No pending requests.</td></tr>{% endfor %}</tbody></table></section>
-    <section class="card"><h2>Stock by item <a href="{{ url_for('admin.equipment') }}">Manage equipment</a></h2><div class="pad">
-      {% for e in s.equipment %}<div class="bar-row"><span>{{ e.name }}</span><div class="meter"><i style="width:{{ (e.available / e.total * 100) if e.total else 0 }}%"></i></div><small>{{ e.available }}/{{ e.total }}</small></div>
-      {% else %}<p class="empty">Add equipment to see stock.</p>{% endfor %}</div></section>
+<div class="head"><div><h1>Admin dashboard</h1><p class="muted">Reservation requests, equipment activity, and scheduled pickups.</p></div><a class="btn" href="{{ url_for('admin.reservations', status='pending') }}">Review requests</a></div>
+<section class="admin-quick-stats">
+  <div class="card"><span>Pending requests</span><b>{{ s.pending|length }}</b></div>
+  <div class="card"><span>Items currently out</span><b>{{ s.out }}</b></div>
+  <div class="card"><span>Overdue</span><b>{{ s.overdue|length }}</b></div>
+  <div class="card"><span>In stock</span><b>{{ s.in_stock }}</b></div>
+</section>
+<div class="dashboard-layout admin-dashboard">
+  <div class="dashboard-main">
+    <section class="card"><div class="section-heading"><div><h2>Pending reservation requests</h2><p class="muted">Review student and equipment details before approving.</p></div><a href="{{ url_for('admin.reservations', status='pending') }}">Manage reservations</a></div>
+      <div class="table-wrap scroll-region pending-table-scroll"><table><thead><tr><th>Student</th><th>Equipment</th><th>Qty</th><th>Pickup</th><th>Return</th></tr></thead><tbody>
+      {% for r in d.pending %}<tr><td><b>{{ r.student }}</b><small>{{ r.student_id }} · {{ r.section }}</small></td><td>{{ r.item }}</td><td>{{ r.quantity }}</td><td>{{ r.borrow_date }}<small>{{ r.slot|pretty_time }}</small></td><td>{{ r.return_by }}</td></tr>
+      {% else %}<tr><td colspan="5" class="empty">No pending requests.</td></tr>{% endfor %}</tbody></table></div>
+    </section>
+    <div class="dashboard-chart-grid">
+      <section class="card chart-card"><div class="chart-card-heading"><div><h2>Reservation status distribution</h2><p class="muted">All recorded reservations</p></div><a href="{{ url_for('admin.reports') }}">Reports</a></div>
+        <div class="data-chart" data-chart-type="pie" data-chart-data='{{ {"labels": ["Pending", "Approved", "Borrowed", "Returned", "Damaged", "Lost", "Rejected", "Cancelled"], "values": [d.status_counts.pending, d.status_counts.approved, d.status_counts.borrowed, d.status_counts.returned, d.status_counts.damaged, d.status_counts.lost, d.status_counts.rejected, d.status_counts.cancelled]}|tojson }}' aria-label="Pie chart showing reservation status distribution"></div>
+      </section>
+      <section class="card chart-card"><div class="chart-card-heading"><div><h2>Equipment availability</h2><p class="muted">Current inventory unit counts</p></div></div>
+        <div class="data-chart" data-chart-type="pie" data-chart-data='{{ {"labels": ["Available", "Reserved / out", "Damaged"], "values": [d.inventory.available, d.inventory.unavailable, d.inventory.damaged]}|tojson }}' aria-label="Pie chart showing equipment availability"></div>
+      </section>
+      <section class="card chart-card chart-card-wide"><div class="chart-card-heading"><div><h2>Monthly reservation trends</h2><p class="muted">Reservations by pickup month · last six months</p></div></div>
+        <div class="data-chart line-chart" data-chart-type="line" data-chart-data='{{ {"labels": d.monthly|map(attribute="label")|list, "values": d.monthly|map(attribute="count")|list}|tojson }}' aria-label="Line chart showing monthly reservation trends"></div>
+      </section>
+    </div>
   </div>
-  <div class="stack">
-    <section class="card"><h2>Overdue <a href="{{ url_for('admin.reservations', status='overdue') }}">View all</a></h2>
-      {% for r in s.overdue %}<div class="row"><div><b>{{ r.item }}</b><small>{{ r.student }} · due {{ r.return_by }}</small></div></div>
-      {% else %}<p class="empty">Nothing overdue.</p>{% endfor %}</section>
-    <section class="card"><h2>Due back today <a href="{{ url_for('admin.reservations', status='borrowed') }}">Check in</a></h2>
-      {% for r in s.due_today %}<div class="row"><div><b>{{ r.item }}</b><small>{{ r.student }}</small></div></div>
-      {% else %}<p class="empty">Nothing due today.</p>{% endfor %}</section>
-    <section class="card"><h2>Most borrowed <a href="{{ url_for('admin.reports') }}">Open reports</a></h2>
-      {% for name, n in s.top %}<div class="row"><b>{{ name }}</b><small>{{ n }}</small></div>
-      {% else %}<p class="empty">No activity yet.</p>{% endfor %}</section>
-  </div>
+  <aside class="dashboard-side">{{ calendar_panel(url_for('admin.live'), 'Reservation calendar') }}
+    <section class="card"><h2>Overdue items</h2><div class="scroll-region compact-list-scroll">{% for r in d.overdue %}<div class="row"><div><b>{{ r.item }}</b><small>{{ r.student }} · due {{ r.return_by }}</small></div><span class="pill overdue">Overdue</span></div>{% else %}<p class="empty">Nothing overdue.</p>{% endfor %}</div><a class="card-link card-link-footer" href="{{ url_for('admin.reservations', status='overdue') }}">View overdue reservations</a></section>
+    <section class="card"><h2>Due back today</h2><div class="scroll-region compact-list-scroll">{% for r in d.due_today %}<div class="row"><div><b>{{ r.item }}</b><small>{{ r.student }} · {{ r.quantity }} unit(s)</small></div></div>{% else %}<p class="empty">Nothing due back today.</p>{% endfor %}</div></section>
+    <section class="card shortcut-card"><h2>Quick access</h2><a href="{{ url_for('admin.equipment') }}">Manage equipment</a><a href="{{ url_for('admin.reservations') }}">Manage reservations</a><a href="{{ url_for('admin.users') }}">Student accounts</a></section>
+  </aside>
 </div>
 {% endblock %}

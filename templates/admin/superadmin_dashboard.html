@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% from "_live.html" import calendar_panel %}
+{% block content %}
+<div class="head"><div><h1>System Control Center</h1><p class="muted">System-wide account, reservation, and equipment overview.</p></div><a class="btn" href="{{ url_for('admin.admins') }}">Manage admin accounts</a></div>
+<div class="system-stats">
+  <section class="card"><span>Student accounts</span><b>{{ d.students }}</b></section><section class="card"><span>Admin accounts</span><b>{{ d.admins }}</b></section><section class="card"><span>Total reservations</span><b>{{ d.reservations }}</b></section><section class="card"><span>Active reservations</span><b>{{ d.active_reservations }}</b></section><section class="card"><span>Equipment units</span><b>{{ d.equipment_units }}</b></section><section class="card"><span>Available units</span><b>{{ d.available_units }}</b></section>
+</div>
+<div class="dashboard-layout superadmin-dashboard">
+  <div class="dashboard-main">
+    <div class="dashboard-chart-grid">
+      <section class="card chart-card"><div class="chart-card-heading"><div><h2>System-wide reservation statistics</h2><p class="muted">Current status of all recorded reservations</p></div><span class="metric-note">{{ d.reservations }} total</span></div>
+        <div class="data-chart" data-chart-type="pie" data-chart-data='{{ {"labels": ["Pending", "Approved", "Borrowed", "Returned", "Damaged", "Lost", "Rejected", "Cancelled"], "values": [d.status_counts.pending, d.status_counts.approved, d.status_counts.borrowed, d.status_counts.returned, d.status_counts.damaged, d.status_counts.lost, d.status_counts.rejected, d.status_counts.cancelled]}|tojson }}' aria-label="Pie chart showing system-wide reservation statistics"></div>
+      </section>
+      <section class="card chart-card"><div class="chart-card-heading"><div><h2>Equipment condition overview</h2><p class="muted">Physical units grouped by equipment condition</p></div></div>
+        <div class="data-chart" data-chart-type="pie" data-chart-data='{{ {"labels": d.conditions.keys()|list, "values": d.conditions.values()|list}|tojson }}' aria-label="Pie chart showing equipment condition overview"></div>
+        <div class="inventory-summary"><div><b>{{ d.equipment_types }}</b><span>Equipment types</span></div><div><b>{{ d.equipment_units }}</b><span>Total units</span></div><div><b>{{ d.damaged_units }}</b><span>Damaged units</span></div></div>
+      </section>
+      <section class="card chart-card chart-card-wide"><div class="chart-card-heading"><div><h2>System-wide reservation trends</h2><p class="muted">Reservations by pickup month · last six months</p></div></div>
+        <div class="data-chart line-chart" data-chart-type="line" data-chart-data='{{ {"labels": d.monthly|map(attribute="label")|list, "values": d.monthly|map(attribute="count")|list}|tojson }}' aria-label="Line chart showing system-wide monthly reservation trends"></div>
+      </section>
+    </div>
+    <section class="card"><h2>Recent system activity</h2><div class="scroll-region activity-scroll">{% for r in d.activity %}<div class="row"><div><b>{{ r.student }} · {{ r.item }}</b><small>{{ r.borrow_date }} · {{ r.quantity }} unit(s)</small></div><span class="pill {{ r.status }}">{{ r.status|title }}</span></div>{% else %}<p class="empty">No reservation activity recorded.</p>{% endfor %}</div></section>
+  </div>
+  <aside class="dashboard-side">{{ calendar_panel(url_for('admin.superadmin_live'), 'System calendar') }}
+    <section class="card shortcut-card"><h2>Control Center shortcuts</h2><a href="{{ url_for('admin.admins') }}">Admin account management</a></section>
+    <section class="card"><h2>Account security</h2><p class="muted">Manage the password for your superadmin account.</p>
+      <a class="btn" href="{{ url_for('auth.change_password') }}">Change password</a></section>
+    <section class="card"><h2>System overview</h2><div class="row"><span>Student accounts</span><b>{{ d.students }}</b></div><div class="row"><span>Staff accounts</span><b>{{ d.admins }}</b></div><div class="row"><span>Active reservations</span><b>{{ d.active_reservations }}</b></div><div class="row"><span>Available equipment</span><b>{{ d.available_units }}</b></div></section>
+  </aside>
+</div>
+{% endblock %}

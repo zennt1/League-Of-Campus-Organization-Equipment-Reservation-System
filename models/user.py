@@ -118,6 +118,10 @@ class User:
     def reliability_streak(self, value):
         self._reliability_streak = max(0, int(value or 0))
 
+    def set_password_hash(self, password_hash):
+        """Replace the stored password hash without exposing it through a public property."""
+        self._password_hash = password_hash
+
     @property
     def security_question(self):
         return self._security_question

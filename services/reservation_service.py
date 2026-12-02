@@ -146,6 +146,17 @@ class ReservationService:
         if len(norm_answer(answer)) < 2:
             raise ValidationError("Type an answer to your security question.")
 
+    def change_password(self, user_id, current_password, new_password, confirm):
+        """Allow any authenticated account role to change its own password."""
+        user = self.get_user(user_id)
+        if not check_password_hash(user._password_hash, current_password):
+            raise AuthError("Your current password is not correct.")
+        self._check_password(new_password, confirm)
+        if check_password_hash(user._password_hash, new_password):
+            raise ValidationError("Your new password must be different from your current password.")
+        user.set_password_hash(generate_password_hash(new_password))
+        self._users.update(user_id, user.to_dict())
+
     def reset_password(self, student_id, email, question, answer, new_password, confirm):
         """Students only. Needs student ID + school email + the security question and its answer."""
         self._check_password(new_password, confirm)
@@ -652,6 +663,72 @@ class ReservationService:
                 "due_today": [r for r in rows if r["status"] == "borrowed" and r["return_by"] == date.today().isoformat()],
                 "in_stock": sum(e.available for e in items), "equipment": items,
                 "top": Counter(r["item"] for r in rows).most_common(4)}
+
+    def admin_dashboard_data(self):
+        """Real reservation and inventory summaries for the admin dashboard."""
+        rows, items = self.views(), self.list_equipment()
+        statuses = Counter(r["status"] for r in rows)
+        today = date.today()
+        months = []
+        for offset in range(5, -1, -1):
+            month_index = today.month - 1 - offset
+            year = today.year + month_index // 12
+            month = month_index % 12 + 1
+            months.append((year, month))
+        trends = []
+        for year, month in months:
+            count = sum(1 for r in rows if r.get("borrow_date", "").startswith(f"{year:04d}-{month:02d}-"))
+            trends.append({"label": date(year, month, 1).strftime("%b %Y"), "count": count})
+        inventory = {
+            "available": sum(e.available for e in items),
+            "damaged": sum(e.damaged for e in items),
+            "unavailable": sum(max(0, e.total - e.available - e.damaged) for e in items),
+        }
+        return {
+            "pending": [r for r in rows if r["status"] == "pending"][:8],
+            "status_counts": {key: statuses[key] for key in ("pending", "approved", "borrowed", "returned", "damaged", "lost", "rejected", "cancelled")},
+            "monthly": trends,
+            "inventory": inventory,
+            "overdue": [r for r in rows if r["overdue"]][:5],
+            "due_today": [r for r in rows if r["status"] == "borrowed" and r["return_by"] == today.isoformat()][:5],
+        }
+
+    def superadmin_dashboard_data(self):
+        """System-wide account, reservation, inventory and activity summaries."""
+        users = self._users.all()
+        rows, items = self.views(), self.list_equipment()
+        statuses = Counter(r["status"] for r in rows)
+        # Count physical units by their equipment condition, not equipment records.
+        # This keeps the pie-chart total consistent with the Total units summary.
+        conditions = Counter()
+        for equipment in items:
+            units = max(0, int(equipment.total))
+            if units:
+                conditions[str(equipment.condition or "Unknown")] += units
+        today = date.today()
+        months = []
+        for offset in range(5, -1, -1):
+            month_index = today.month - 1 - offset
+            year = today.year + month_index // 12
+            month = month_index % 12 + 1
+            months.append({
+                "label": date(year, month, 1).strftime("%b %Y"),
+                "count": sum(1 for r in rows if r.get("borrow_date", "").startswith(f"{year:04d}-{month:02d}-")),
+            })
+        return {
+            "students": sum(u.get("role") == "student" for u in users),
+            "admins": sum(u.get("role") == "admin" for u in users),
+            "reservations": len(rows),
+            "active_reservations": sum(r["status"] in ACTIVE for r in rows),
+            "equipment_types": len(items),
+            "equipment_units": sum(e.total for e in items),
+            "available_units": sum(e.available for e in items),
+            "damaged_units": sum(e.damaged for e in items),
+            "status_counts": {key: statuses[key] for key in ("pending", "approved", "borrowed", "returned", "damaged", "lost", "rejected", "cancelled")},
+            "monthly": months,
+            "conditions": dict(conditions),
+            "activity": rows[:8],
+        }
 
     def report(self, date_from=None, date_to=None, section=None):
         rows = [r for r in self.views(date_from=date_from, date_to=date_to, section=section)

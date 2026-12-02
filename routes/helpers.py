@@ -26,7 +26,7 @@ def login_required(role):
         def wrapper(*args, **kwargs):
             current = session.get("role")
             if current == "superadmin" and role == "admin":
-                return redirect(url_for("admin.admins"))      # the superadmin only manages admin accounts
+                return redirect(url_for("admin.superadmin_dashboard"))  # keep superadmin in the Control Center
             if current != role:
                 return redirect(url_for("auth.login"))
             if role == "student" and request.endpoint not in HOLD_PAGES and service().on_hold(session["uid"]):

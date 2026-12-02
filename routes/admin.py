@@ -12,32 +12,60 @@ bp = Blueprint("admin", __name__, url_prefix="/admin")
 @bp.route("/dashboard")
 @login_required("admin")
 def dashboard():
-    return render_template("admin/dashboard.html", s=service().admin_stats())
+    return render_template("admin/dashboard.html", s=service().admin_stats(), d=service().admin_dashboard_data())
+
+
+@bp.route("/superadmin/dashboard")
+@login_required("superadmin")
+def superadmin_dashboard():
+    return render_template("admin/superadmin_dashboard.html", d=service().superadmin_dashboard_data())
+
+
+@bp.route("/superadmin/api/live")
+@login_required("superadmin")
+def superadmin_live():
+    from flask import jsonify
+    return jsonify(service().live())
 
 
 # ---- reservation pages (all share templates/admin/reservations.html)
-def _page(title, subtitle, rows, show_tabs=False, current=None, waitlists=None):
+def _page(title, subtitle, rows, show_tabs=False, current=None, waitlists=None, student_id=""):
     return render_template("admin/reservations.html", title=title, subtitle=subtitle,
-                           rows=rows, show_tabs=show_tabs, current=current, waitlists=waitlists)
+                           rows=rows, show_tabs=show_tabs, current=current,
+                           waitlists=waitlists, student_id=student_id)
 
 
 @bp.route("/reservations")
 @login_required("admin")
 def reservations():
     status = request.args.get("status") or None
+    student_id = request.args.get("student_id", "").strip()
+    needle = student_id.casefold()
     waitlists = service().admin_waitlists()
+    if needle:
+        waitlists = [row for row in waitlists
+                     if needle in str(row.get("student_id", "")).casefold()]
     if status == "waitlist":
-        return _page("Reservations", "Manage reservations and waitlist requests.", [], show_tabs=True, current=status, waitlists=waitlists)
+        return _page("Reservations", "Manage reservations and waitlist requests.", [],
+                     show_tabs=True, current=status, waitlists=waitlists, student_id=student_id)
+    rows = service().views(status=status)
+    if needle:
+        rows = [row for row in rows
+                if needle in str(row.get("student_id", "")).casefold()]
     return _page("Reservations", "Every reservation, with filters by status.",
-                 service().views(status=status), show_tabs=True, current=status, waitlists=waitlists)
+                 rows, show_tabs=True, current=status, waitlists=waitlists, student_id=student_id)
     # Waitlists are displayed within the Reservations page.
 
 
 
-def _back():
-    """Return to the page the admin was on (keeps the status tab), only inside /admin."""
+def _back(anchor=None):
+    """Return to the admin page that initiated the action, preserving its query."""
     page = request.form.get("next", "")
-    return page if page.startswith("/admin/") else "admin.reservations"
+    if not page.startswith("/admin/"):
+        return "admin.reservations"
+    # Keep the original query (tab_id, status, and Student ID search) intact.
+    page = page.split("#", 1)[0]
+    return f"{page}#{anchor}" if anchor else page
 
 
 @bp.post("/reservations/<int:reservation_id>/status")
@@ -60,16 +88,25 @@ def mark_overdue(reservation_id):
 @bp.route("/reservations/waitlist")
 @login_required("admin")
 def waitlists():
+    student_id = request.args.get("student_id", "").strip()
+    needle = student_id.casefold()
+    waitlists = service().admin_waitlists()
+    if needle:
+        waitlists = [row for row in waitlists
+                     if needle in str(row.get("student_id", "")).casefold()]
     return render_template("admin/reservations.html", title="Waitlist management",
                           subtitle="Review waitlist requests, adjust queue priority, and approve or reject requests.",
-                          rows=[], show_tabs=False, current=None, waitlists=service().admin_waitlists())
+                          rows=[], show_tabs=False, current=None, waitlists=waitlists,
+                          student_id=student_id)
 
 @bp.post("/waitlist/<int:waitlist_id>/update")
 @login_required("admin")
 def update_waitlist(waitlist_id):
     f=request.form
+    # Preserve the submitted page URL (including tab_id and search query), then
+    # return the browser to the waitlist section after saving.
     return run_action(lambda: service().update_waitlist(waitlist_id, f.get("status") or None,
-                      f.get("comment")), "Waitlist updated.", "/admin/reservations?status=waitlist")
+                      f.get("comment")), "Waitlist updated.", _back(anchor="waitlists"))
 
 # ---- equipment (CRUD)
 @bp.route("/equipment")

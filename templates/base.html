@@ -1,4 +1,4 @@
-{% set home = {'admin': 'admin.dashboard', 'superadmin': 'admin.admins'}.get(session.role, 'student.dashboard') %}
+{% set home = {'admin': 'admin.dashboard', 'superadmin': 'admin.superadmin_dashboard'}.get(session.role, 'student.dashboard') %}
 {% set on_login = request.endpoint in ('auth.login', 'auth.legacy_admin_login', 'auth.signup', 'auth.forgot') %}
 {% set signed_in = session.uid and not on_login %}
 <!doctype html>
@@ -7,7 +7,7 @@
 <title>{% block title %}LCO Reservation{% endblock %}</title>
 {% include "_head.html" %}
 {% for name in ('base', 'layout', 'components') %}<link rel="stylesheet" href="{{ url_for('static', filename='css/' ~ name ~ '.css') }}">
-{% endfor %}
+{% endfor %}<link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
 </head><body>
 {% if signed_in %}
 <header class="top"><div class="bar">
@@ -15,7 +15,8 @@
   {% if request.endpoint != 'student.hold' %}<nav>
     {% if session.role != 'superadmin' %}<a href="{{ url_for(home) }}" class="{{ 'on' if request.endpoint==home }}">Dashboard</a>{% endif %}
     {% if session.role == 'superadmin' %}
-      <a href="{{ url_for('admin.admins') }}" class="on">Admin accounts</a>
+      <a href="{{ url_for('admin.superadmin_dashboard') }}" class="{{ 'on' if request.endpoint=='admin.superadmin_dashboard' }}">Control Center</a>
+      <a href="{{ url_for('admin.admins') }}" class="{{ 'on' if request.endpoint=='admin.admins' }}">Admin accounts</a>
     {% elif session.role == 'admin' %}
       <a href="{{ url_for('admin.reservations') }}" class="{{ 'on' if request.endpoint=='admin.reservations' }}">Reservations</a>
       <a href="{{ url_for('admin.equipment') }}" class="{{ 'on' if request.endpoint=='admin.equipment' }}">Equipment</a>
@@ -50,5 +51,16 @@
   {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}" role="alert">{{ msg }}</div>{% endfor %}
   {% block content %}{% endblock %}
 </main>
+<dialog id="action-confirm-dialog" class="action-confirm-dialog" aria-labelledby="action-confirm-title" aria-describedby="action-confirm-message">
+  <div class="action-confirm-content">
+    <div class="action-confirm-icon" aria-hidden="true">!</div>
+    <h2 id="action-confirm-title" data-confirm-title>Confirm action</h2>
+    <p id="action-confirm-message" data-confirm-message>Are you sure you want to continue?</p>
+    <div class="dialog-actions">
+      <button type="button" class="btn ghost" data-confirm-cancel>Cancel</button>
+      <button type="button" class="btn" data-confirm-accept>Continue</button>
+    </div>
+  </div>
+</dialog>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body></html>

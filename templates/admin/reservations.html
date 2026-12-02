@@ -2,6 +2,21 @@
 {% from "_macros.html" import pill %}
 {% block content %}
 <div class="head"><div><h1>{{ title }}</h1><p class="muted">{{ subtitle }}</p></div></div>
+<form class="reservation-search" method="get" action="{{ request.path }}" role="search">
+  {# Preserve the tab-scoped session identifier on every GET form submission. #}
+  <input type="hidden" name="tab_id" value="{{ request.args.get('tab_id', '') }}">
+  {% if show_tabs and current %}<input type="hidden" name="status" value="{{ current }}">{% endif %}
+  <label for="reservation-student-id">Search by Student ID</label>
+  <div class="reservation-search-controls">
+    <input id="reservation-student-id" type="search" name="student_id" value="{{ student_id or '' }}"
+           placeholder="Enter full or partial Student ID" autocomplete="off">
+    <button class="btn" type="submit">Search</button>
+    {% if student_id %}
+      <a class="btn ghost" href="{{ url_for('admin.reservations', status=current) if show_tabs and current else (url_for('admin.reservations') if show_tabs else url_for('admin.waitlists')) }}">Clear</a>
+    {% endif %}
+  </div>
+  <small class="muted">Partial matches are supported. Search filters reservations and waitlist requests by Student ID.</small>
+</form>
 {% if show_tabs %}
 {% if show_tabs %}
 <nav class="tabs" aria-label="Filter by status">
@@ -10,15 +25,16 @@
   {% endfor %}
 </nav>
 {% endif %}
-<section class="card table-wrap">
-  <table>
+<section class="card table-wrap reservation-table-wrap">
+  <table class="reservation-table">
+    <colgroup><col class="col-student"><col class="col-item"><col class="col-pickup"><col class="col-status"><col class="col-note"><col class="col-actions"></colgroup>
     <thead><tr><th>Student</th><th>Item</th><th>Pick-up</th><th>Status</th><th>Note</th><th></th></tr></thead>
     <tbody>
     {% for r in rows %}
       {% set action = url_for('admin.change_status', reservation_id=r.id) %}
       <tr>
         <td>{{ r.student }}<small>{{ r.section }}</small></td>
-        <td class="reservation-item">{% if r.item_image %}<img class="equipment-mini-thumb" src="{{ url_for('static', filename='uploads/equipment/' ~ r.item_image) }}" alt="">{% else %}<span class="equipment-mini-placeholder">No photo</span>{% endif %}<span>{{ r.item }} × {{ r.quantity }}</span></td>
+        <td class="reservation-item"><span class="reservation-item-content">{% if r.item_image %}<img class="equipment-mini-thumb" src="{{ url_for('static', filename='uploads/equipment/' ~ r.item_image) }}" alt="">{% else %}<span class="equipment-mini-placeholder">No photo</span>{% endif %}<span>{{ r.item }} × {{ r.quantity }}</span></span></td>
         <td>{{ r.borrow_date }}<small>{{ r.slot | pretty_time }}</small></td>
         <td>{{ pill(r.status, r.overdue) }}{% if r.fine %}<small>Late fee ₱{{ '%.0f' % r.fine }} ({{ r.late_days }} day{{ 's' if r.late_days != 1 }})</small>{% endif %}</td><td>{{ r.note }}</td>
         <td>
@@ -89,6 +105,45 @@
 </dialog>
 
 {% if waitlists is not none and (current == 'waitlist' or current is none) %}
-<section class="card table-wrap"><h2>Waitlists</h2><table><thead><tr><th>Student</th><th>Equipment</th><th>Joined</th><th>Status</th><th>Queue position</th><th>Comment / action</th></tr></thead><tbody>{% for w in waitlists %}<tr><td>{{ w.student }}<small>{{ w.student_id }} · {{ w.section }}</small></td><td>{{ w.item }}</td><td>{{ w.created_at }}</td><td>{{ w.status|replace('_',' ')|title }}</td><td>{{ loop.index }}</td><td><form method="post" action="{{ url_for('admin.update_waitlist', waitlist_id=w.id) }}" class="actions"><select name="status"><option value="waiting" {{ 'selected' if w.status=='waiting' }}>Waiting</option><option value="approved" {{ 'selected' if w.status=='approved' }}>Approved</option><option value="rejected" {{ 'selected' if w.status=='rejected' }}>Rejected</option></select><input name="comment" value="{{ w.comment or '' }}" placeholder="Admin comment"><button class="btn sm">Save</button></form></td></tr>{% else %}<tr><td colspan="6" class="empty">No waitlist requests.</td></tr>{% endfor %}</tbody></table></section>{% endif %}
+<section id="waitlists" class="card table-wrap admin-waitlist-table-wrap">
+  <h2>Waitlists</h2>
+  <table class="admin-waitlist-table">
+    <colgroup>
+      <col class="waitlist-col-student">
+      <col class="waitlist-col-equipment">
+      <col class="waitlist-col-joined">
+      <col class="waitlist-col-status">
+      <col class="waitlist-col-queue">
+      <col class="waitlist-col-action">
+    </colgroup>
+    <thead><tr><th>Student</th><th>Equipment</th><th>Joined</th><th>Status</th><th>Queue position</th><th>Comment / action</th></tr></thead>
+    <tbody>
+      {% for w in waitlists %}
+      <tr>
+        <td class="waitlist-student-cell">{{ w.student }}<small>{{ w.student_id }} · {{ w.section }}</small></td>
+        <td>{{ w.item }}</td>
+        <td class="waitlist-joined-cell">{{ w.created_at }}</td>
+        <td class="waitlist-status-cell">{{ w.status|replace('_',' ')|title }}</td>
+        <td class="waitlist-queue-cell">{{ loop.index }}</td>
+        <td>
+          <form method="post" action="{{ url_for('admin.update_waitlist', waitlist_id=w.id) }}" class="actions waitlist-action-form">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <select name="status">
+              <option value="waiting" {{ 'selected' if w.status=='waiting' }}>Waiting</option>
+              <option value="approved" {{ 'selected' if w.status=='approved' }}>Approved</option>
+              <option value="rejected" {{ 'selected' if w.status=='rejected' }}>Rejected</option>
+            </select>
+            <input name="comment" value="{{ w.comment or '' }}" placeholder="Admin comment">
+            <button class="btn sm" type="submit">Save</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="empty">No waitlist requests.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
 {% endif %}
 {% endblock %}

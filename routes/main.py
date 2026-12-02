@@ -9,7 +9,7 @@ def home():
     endpoint = {
         "student": "student.dashboard",
         "admin": "admin.dashboard",
-        "superadmin": "admin.admins",
+        "superadmin": "admin.superadmin_dashboard",
     }.get(role, "auth.login")
     return redirect(url_for(endpoint))
 

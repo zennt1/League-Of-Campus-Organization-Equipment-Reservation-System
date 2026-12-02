@@ -18,4 +18,9 @@
   <div class="actions"><a class="btn ghost" href="{{ url_for('admin.profile') }}">Cancel</a>
     <button class="btn" data-confirm="Confirm changes to your information?">Confirm changes</button></div>
 </form>
+<section class="card pad" style="max-width:520px;margin-bottom:16px">
+  <h2 style="padding:0 0 12px;border:0">Change Password</h2>
+  <p class="muted">Update the password you use to sign in to your staff account.</p>
+  <a class="btn" href="{{ url_for('auth.change_password') }}">Change password</a>
+</section>
 {% endblock %}

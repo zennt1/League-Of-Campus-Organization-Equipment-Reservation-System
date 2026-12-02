@@ -13,8 +13,9 @@
     <button class="btn">Add item</button>
   </form></section>
 
-<section class="card table-wrap">
-  <table>
+<section class="card table-wrap equipment-table-wrap">
+  <table class="equipment-table">
+    <colgroup><col class="col-photo"><col class="col-item"><col class="col-category"><col class="col-total"><col class="col-shelf"><col class="col-damaged"><col class="col-price"><col class="col-condition"><col class="col-actions"></colgroup>
     <thead><tr><th>Photo</th><th>Item</th><th>Category</th><th>Total</th><th>On shelf</th><th>Damaged</th><th>Price (₱)</th><th>Condition</th><th>Actions</th></tr></thead>
     <tbody>
     {% for e in items %}
@@ -32,7 +33,7 @@
             data-edit-url="{{ url_for('admin.update_equipment', equipment_id=e.id) }}"
             data-image="{{ url_for('static', filename='uploads/equipment/' ~ e.image) if e.image else '' }}" data-remove-image-url="{{ url_for('admin.remove_equipment_image', equipment_id=e.id) }}" data-name="{{ e.name }}" data-category="{{ e.category }}"
             data-total="{{ e.total }}" data-price="{{ e.price }}" data-condition="{{ e.condition }}">Edit</button>
-          <form method="post" action="{{ url_for('admin.delete_equipment', equipment_id=e.id) }}"><button class="btn sm ghost" data-confirm="Delete {{ e.name }}?">Delete</button></form>
+          <form method="post" action="{{ url_for('admin.delete_equipment', equipment_id=e.id) }}"><button class="btn sm ghost" data-confirm="Are you sure you want to delete {{ e.name }}? This action cannot be undone." data-confirm-title="Delete equipment?" data-confirm-label="Delete equipment" data-confirm-tone="danger">Delete</button></form>
         </div></td>
       </tr>
     {% else %}
