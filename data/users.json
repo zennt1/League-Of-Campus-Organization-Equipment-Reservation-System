@@ -81,7 +81,7 @@
     "photo": "profile_5_933d8b7c7c244ad480f0cb79a8d7999c.jpg",
     "position": "",
     "phone": "",
-    "reliability_streak": 1,
+    "reliability_streak": 0,
     "security_question": "What was the name of your first pet?",
     "security_answer_hash": "scrypt:32768:8:1$LFpYVeJSCvaikmzs$07b0c0ceb7f3ec6b7bb9d06e1868d3135768e4b6dc3adfb484fdb4aa774cb63a4821450f9d38c9d5ea33ed3cc8f726f5024d5a0aaa408acdc7c62a323ee078e0"
   },

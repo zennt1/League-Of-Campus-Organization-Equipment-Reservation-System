@@ -105,14 +105,15 @@
   {
     "user_id": 5,
     "equipment_id": 2,
-    "status": "offered",
+    "status": "expired",
     "priority": 0,
     "comment": "",
     "created_at": "2026-12-02T08:22:06",
     "notified_at": "2026-12-02T08:52:49",
     "offered_at": "2026-12-02T08:52:49",
     "offer_expires_at": "2026-12-03T08:52:49",
-    "id": 10
+    "id": 10,
+    "expired_at": "2026-12-03T09:10:12"
   },
   {
     "user_id": 5,
@@ -129,13 +130,14 @@
   {
     "user_id": 5,
     "equipment_id": 1,
-    "status": "offered",
+    "status": "fulfilled",
     "priority": 0,
     "comment": "",
     "created_at": "2026-12-02T22:34:49",
     "notified_at": "2026-12-02T22:35:53",
     "offered_at": "2026-12-02T22:35:53",
     "offer_expires_at": "2026-12-03T22:35:53",
-    "id": 12
+    "id": 12,
+    "fulfilled_at": "2026-12-03T09:13:31"
   }
 ]

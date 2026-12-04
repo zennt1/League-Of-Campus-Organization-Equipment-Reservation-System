@@ -253,5 +253,22 @@
     "checked_out_at": "2026-12-02 22:35",
     "returned_at": "2026-12-02 22:35",
     "late_fine": 0
+  },
+  {
+    "id": 16,
+    "user_id": 5,
+    "equipment_id": 1,
+    "quantity": 1,
+    "slot": "10:00",
+    "borrow_date": "2026-12-03",
+    "return_by": "2026-12-03",
+    "status": "damaged",
+    "note": "",
+    "extended": false,
+    "created_at": "2026-12-03",
+    "marked_overdue": false,
+    "checked_out_at": "2026-12-03 09:14",
+    "returned_at": "2026-12-03 09:14",
+    "late_fine": 0
   }
 ]

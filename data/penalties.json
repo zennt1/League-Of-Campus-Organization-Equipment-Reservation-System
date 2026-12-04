@@ -22,5 +22,17 @@
     "created_on": "2026-12-02",
     "resolved_on": "2026-12-02 22:34",
     "id": 2
+  },
+  {
+    "user_id": 5,
+    "reservation_id": 16,
+    "item": "Basketball",
+    "quantity": 1,
+    "kind": "damaged",
+    "amount": 40.0,
+    "status": "settled",
+    "created_on": "2026-12-03",
+    "resolved_on": "2026-12-03 09:15",
+    "id": 3
   }
 ]
