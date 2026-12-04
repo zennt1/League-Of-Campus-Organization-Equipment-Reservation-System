@@ -222,3 +222,42 @@ Run tests using a separate backup of the project's data whenever a test may inte
 **Storage:** JSON-based data storage
 
 **Purpose:** To provide an organized platform for managing campus organization equipment reservations, inventory, and borrowing activities.
+
+---
+
+## 9. Object-Oriented Programming (OOP)
+
+This project applies four fundamental OOP principles:
+
+### 1. Encapsulation
+The `User`, `Equipment`, and `Reservation` classes use internal attributes and properties to control access to object data.
+
+### 2. Abstraction
+The abstract `Storage` class defines common storage operations. `JsonStorage` implements these operations using JSON files.
+
+### 3. Inheritance
+`StandardStudent`, `TrustedCreator`, and `CampusVIP` inherit from the abstract `Tier` class.
+
+### 4. Polymorphism
+The different tier classes implement the same methods:
+- `max_reservations()`
+- `max_borrow_days()`
+- `advance_booking_days()`
+
+Each tier provides its own behavior.
+
+### UML Class Diagram
+
+The diagram illustrates the relationships between the model, storage, and service layers.
+
+![UML Class Diagram](UML_Class_Diagram.png)
+
+### OOP Demonstration
+
+The project includes `oop_demonstration.py`, which demonstrates the OOP concepts using existing JSON records.
+
+To run the demonstration:
+
+```powershell
+python oop_demonstration.py
+```

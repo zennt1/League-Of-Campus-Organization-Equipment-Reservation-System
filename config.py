@@ -3,7 +3,7 @@ import os
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE_DIR, "data")
-SECRET_KEY = "change-this-before-submitting"
+SECRET_KEY = os.environ.get("SECRET_KEY") or os.urandom(32)
 BORROW_LIMIT = 2
 SLOTS = ["1st Period", "2nd Period", "Recess", "3rd Period", "Lunch", "Afternoon"]
 CONDITIONS = ["Good", "Fair", "Needs repair"]
